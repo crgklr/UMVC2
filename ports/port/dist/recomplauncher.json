@@ -1,23 +1,26 @@
 {
   "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
   "format": 1,
-  "name": "Ultimate Marvel Vs. Capcom 2",
+  "repo": "djultra64/UMVC2",
+  "name": "Ultimate Marvel vs. Capcom 2",
   "inputs": [
     {
-      "id": "mvc2",
-      "label": "Your Marvel vs. Capcom 2 USA Dreamcast disc (.chd, .gdi, .cue or .iso)",
-      "help": "An image of your own USA disc: a .chd, a .gdi with its tracks, a .cue with its .bin tracks, or an .iso of track 3.",
+      "id": "disc1",
+      "label": "Disc 1 — Marvel vs. Capcom 2 (USA, Dreamcast) (.chd, .gdi, .cue, .iso or .bin)",
+      "help": "Keep track files beside the .gdi or .cue, select track 3 for a raw image, or choose the extracted disc folder.",
       "role": "disc",
+      "check": { "file": "PL3A_DAT.BIN" },
       "formats": [
         { "type": "file", "extensions": ["chd", "gdi", "cue", "iso", "bin"] },
         { "type": "folder" }
       ]
     },
     {
-      "id": "cvs2",
-      "label": "Your Capcom vs. SNK 2 Japan Dreamcast disc (.chd, .gdi, .cue or .iso)",
-      "help": "Required for Kyosuke, Vega, Yun and Maki in Ultimate and for the full stage and music collection. Choose your Japanese Dreamcast disc image or its extracted files.",
+      "id": "disc2",
+      "label": "Disc 2 — Capcom vs. SNK 2 (Japan, Dreamcast) (.chd, .gdi, .cue, .iso or .bin)",
+      "help": "Choose the Japanese disc image or its extracted folder for the four extra fighters, stages and music.",
       "role": "disc",
+      "check": { "file": "PL24_HIT.BIN" },
       "formats": [
         { "type": "file", "extensions": ["chd", "gdi", "cue", "iso", "bin"] },
         { "type": "folder" }
@@ -25,12 +28,13 @@
     }
   ],
   "start": {
+    "opens": "game",
     "program": ["umvc2.exe", "umvc2-i686.AppImage", "umvc2"]
   },
   "prepare": {
     "program": ["umvc2.exe", "umvc2-i686.AppImage", "umvc2"],
-    "args": ["--prepare", "--disc={input:mvc2}", "--cvs2-disc={input:cvs2}"],
-    "label": "Your discs' files, sorted into the game's folder",
+    "args": ["--prepare", "--disc={input:disc1}", "--cvs2-disc={input:disc2}"],
+    "label": "Importing both Dreamcast discs",
     "done": [
       "{data}/manifest.txt", "{data}/system/1ST_READ.BIN",
       "{data}/fighters/cvs2_PL25PAK.BIN", "{data}/fighters/cvs2_PL25_TBL.BIN",
@@ -89,6 +93,7 @@
         { "label": "2x", "set": { "resolution": "2" } },
         { "label": "3x", "set": { "resolution": "3" } },
         { "label": "4x", "set": { "resolution": "4" } },
+        { "label": "4.2x", "set": { "resolution": "4.2" } },
         { "label": "6x", "set": { "resolution": "6" } }
       ],
       "defaults": { "resolution": "auto" }
@@ -111,9 +116,28 @@
         { "label": "Smooth", "set": { "sprites": "smooth" } },
         { "label": "Pixel", "set": { "sprites": "pixel" } },
         { "label": "Arcade", "set": { "sprites": "arcade" } },
-        { "label": "Texel", "set": { "sprites": "texel" } }
+        { "label": "Texel", "set": { "sprites": "texel", "texel_grid": "shared" } },
+        { "label": "Texel, separate grids", "set": { "sprites": "texel", "texel_grid": "object" } }
       ],
-      "defaults": { "sprites": "sharp" }
+      "defaults": { "sprites": "sharp", "texel_grid": "shared" }
+    },
+    {
+      "id": "hud", "label": "HUD filtering", "group": "Display",
+      "choices": [
+        { "label": "Arcade", "set": { "hud": "arcade" } },
+        { "label": "Smooth", "set": { "hud": "smooth" } },
+        { "label": "Sharp", "set": { "hud": "sharp" } }
+      ],
+      "defaults": { "hud": "arcade" }
+    },
+    {
+      "id": "vrr", "label": "Variable refresh rate", "group": "Display", "advanced": true,
+      "choices": [
+        { "label": "Auto", "set": { "vrr": "auto" } },
+        { "label": "On", "set": { "vrr": "on" } },
+        { "label": "Off", "set": { "vrr": "off" } }
+      ],
+      "defaults": { "vrr": "auto" }
     },
     {
       "id": "rate", "label": "Frame rate", "group": "Display", "advanced": true,
@@ -225,12 +249,14 @@
     "game": [{ "path": "{data}" }],
     "logs": [{ "path": "{data}" }],
     "mods": [{ "path": "{data}/mods" }],
+    "fighters": [{ "path": "{data}/mods/fighters" }],
     "music": [{ "path": "{data}/mods/music" }],
     "stages": [{ "path": "{data}/mods/stages" }],
     "data": [{ "path": "{data}" }]
   },
   "actions": [
     { "id": "mods", "label": "Open Mods Folder", "open": "mods" },
+    { "id": "fighters", "label": "Open Fighter Mods Folder", "open": "fighters" },
     { "id": "music", "label": "Open Music Mods Folder", "open": "music" },
     { "id": "stages", "label": "Open Stage Mods Folder", "open": "stages" },
     { "id": "data", "label": "Open Saves and Settings Folder", "open": "data" }
@@ -239,11 +265,18 @@
     "0": "ok",
     "1": "The game stopped before it could start or could not write its save. Open the log from Manage, or press Set Up again.",
     "2": "Setup could not read the selected disc. Check the region and provide all tracks.",
-    "3": "The game's disc files are missing or incomplete. Press Set Up and select the requested Dreamcast disc.",
-    "4": "Setup could not save the game files. Check free space and write access to the data folder."
+    "4": "Setup could not save the game files. Check free space and write access to the data folder.",
+    "20": "The game's disc files are missing or incomplete. Press Set Up and select the requested Dreamcast disc."
   },
   "system": {
-    "windows": { "version": "10" },
-    "linux": { "glibc": "2.31" }
+    "windows": {
+      "version": "10",
+      "minimum": { "os": "64-bit Windows 10 (1903 or later) or Windows 11" }
+    },
+    "linux": {
+      "glibc": "2.31",
+      "minimum": { "os": "x86 Linux with 32-bit support and glibc 2.31 or newer" }
+    },
+    "notes": "Both builds are 32-bit x86. On Linux, install the 32-bit driver for your chosen Vulkan or OpenGL renderer."
   }
 }

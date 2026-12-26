@@ -60,8 +60,12 @@ def check_package(out, version):
         require(manifest == (Path(__file__).resolve().parents[1] / "port/dist/recomplauncher.json").read_bytes(),
                 "AppImage launcher manifest differs from the release manifest")
         launcher = json.loads(manifest)
-        required = {item["id"] for item in launcher["inputs"] if not item.get("optional")}
-        require(required == {"mvc2", "cvs2"}, "Both Dreamcast games must be required")
+        required = [item["id"] for item in launcher["inputs"] if item["role"] == "disc" and not item.get("optional")]
+        require(required == ["disc1", "disc2"], "Both Dreamcast games must be required in import order")
+        require(launcher["start"]["opens"] == "game", "Play must start the game directly")
+        require(launcher["prepare"]["keeps_copy"], "Updates must reuse the imported discs")
+        require(launcher["prepare"]["args"] == ["--prepare", "--disc={input:disc1}", "--cvs2-disc={input:disc2}"],
+                "Wrong disc import arguments")
         done = set(launcher["prepare"]["done"])
         require({"{data}/manifest.txt", "{data}/fighters/cvs2_PL25_HIT.BIN",
                  "{data}/stages/cvs2_STG0ATEX.BIN",
@@ -77,19 +81,30 @@ def check_package(out, version):
         for action in ("start", "prepare"):
             require(launcher[action]["program"] == ["umvc2.exe", "umvc2-i686.AppImage", "umvc2"],
                     f"Wrong launcher programs for {action}")
-        require(set(launcher["saves"]) == {"{data}/savegame.bin", "{data}/umvc2_colors.json", "{data}/umvc2.cfg"},
+        require(launcher["saves"] == ["{data}/savegame.bin", "{data}/umvc2_colors.json", "{data}/umvc2.cfg"],
                 "Launcher backups do not match the portable profile")
         require(launcher["config"][0]["file"][0]["path"] == "{data}/umvc2.cfg", "Wrong launcher config")
-        # Exercise the launcher's unpacked AppRun with an empty external profile and no disc.
-        managed = Path(tmp) / "Managed profile"
+        # RecompLauncher starts AppRun without APPIMAGE and creates recompdata first.
+        managed = extracted / "recompdata"
         env = {k: v for k, v in os.environ.items() if k != "APPIMAGE" and not k.startswith("MVC2_")}
-        env.update(RECOMPLAUNCHER_DATA=str(managed), SDL_VIDEO_DRIVER="dummy", SDL_AUDIO_DRIVER="dummy")
+        env.update(APPDIR=str(extracted), RECOMPLAUNCHER="1", RECOMPLAUNCHER_DATA=str(managed),
+                   SDL_VIDEO_DRIVER="dummy", SDL_AUDIO_DRIVER="dummy")
         reported = subprocess.check_output([extracted / "AppRun", "--version"], cwd=tmp, env=env, text=True)
         require(reported.strip() == f"umvc2 {version}" and not managed.exists(), "Version query changed the profile or returned a different build")
+        managed.mkdir()
         check = subprocess.run([extracted / "AppRun", "--prepare"], cwd=tmp, env=env, capture_output=True, timeout=20)
-        require(check.returncode == 3, f"Unexpected unpacked setup result {check.returncode}: {check.stderr!r}")
+        require(check.returncode == 20 and check.stdout.startswith(b"wrong-input disc1 ") and
+                "20" in launcher["exit_codes"], f"Unexpected unpacked setup result {check}")
         require((managed / "umvc2.cfg").read_bytes() == (new / "umvc2.cfg").read_bytes(),
                 "Missing settings in launcher-managed profile")
+        (managed / "umvc2.cfg").write_text("volume=45\n")
+        args = [arg.replace("{input:disc1}", str(new / "invalid disc.chd")).replace("{input:disc2}", "missing.chd")
+                for arg in launcher["prepare"]["args"]]
+        check = subprocess.run([extracted / "AppRun", *args], cwd=tmp, env=env, capture_output=True, timeout=20)
+        require(check.returncode == 2 and b"wrong-input disc1 " in check.stdout, f"Wrong disc response {check}")
+        require((managed / "umvc2.cfg").read_text() == "volume=45\n" and
+                (extracted / "umvc2.cfg").read_bytes() == (new / "umvc2.cfg").read_bytes(),
+                "Setup changed the launcher settings or packaged defaults")
         require((new / "umvc2.cfg").read_bytes() != profile["umvc2.cfg"], "Missing settings conflict")
         shutil.copytree(old, new, dirs_exist_ok=True)
         for path, data in profile.items():
