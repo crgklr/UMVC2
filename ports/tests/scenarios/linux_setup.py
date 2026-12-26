@@ -159,7 +159,8 @@ def check(game, first, second, folder):
     run("--prepare", "--cvs2-disc=", code=3)
     assert "wrong-input cvs2 " in run("--prepare", "--cvs2-disc", first, code=2)
     assert "disc2" in run("--cvs2-disc", first, script="shot:wrong.bmp,key:Escape", code=1)
-    run(code=3, RECOMPLAUNCHER="1")
+    run(code=20, RECOMPLAUNCHER="1")
+    assert "wrong-input disc2 " in run("--prepare", f"--cvs2-disc={first}", code=2, RECOMPLAUNCHER="1")
     if first.is_dir():
         run(first, code=1)
         run(code=1, MVC2_DC_DISC=str(first))
@@ -170,6 +171,11 @@ def check(game, first, second, folder):
     assert "progress 1 Done" in log and "Extracting Marvel" not in log
     assert "progress 1 Already built" in run("--prepare")
     check_cvs2_import(data)
+    # An update runs the same step without either source and Play supplies no arguments.
+    managed = dict(RECOMPLAUNCHER="1", RECOMPLAUNCHER_DATA=str(data), MVC2_DATA=str(folder / "unused"))
+    assert "progress 1 Already built" in run("--prepare", **managed)
+    roster(run(**managed))
+    assert not (folder / "unused").exists()
     if first.is_dir():
         roster(run(first))
         roster(run(MVC2_DC_DISC=str(first)))

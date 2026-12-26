@@ -443,8 +443,16 @@ static void test_detect_and_prepare(void) {
     CHECK(strstr(buf, "wrong-input mvc2 There are no disc files") != NULL);
     CHECK(strchr(strstr(buf, "wrong-input"), '\n') == buf + strlen(buf) - 1);     /* one line */
     fclose(out);
-    /* Partial progress persists, but a second disc is mandatory, including on the next run. */
+    /* A local write failure must not send Easy Setup back to the disc picker. */
+    setenv("RECOMPLAUNCHER", "1", 1);
     a.disc = disc;
+    out = tmpfile();
+    CHECK(setup_prepare(&a, "/dev/null", out) == 4);
+    rewind(out); n = fread(buf, 1, sizeof buf - 1, out); buf[n] = 0;
+    CHECK(strstr(buf, "data folder") && !strstr(buf, "wrong-input"));
+    fclose(out);
+    unsetenv("RECOMPLAUNCHER");
+    /* Partial progress persists, but a second disc is mandatory, including on the next run. */
     a.cvs2 = NULL;
     out = tmpfile();
     CHECK(setup_prepare(&a, data, out) == 3);

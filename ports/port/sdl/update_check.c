@@ -5,6 +5,7 @@
 #include "update_check.h"
 
 #include "naomi_host.h"
+#include "setup_discs.h"
 #include "update_data.h"
 
 #if defined(__linux__)
@@ -255,7 +256,7 @@ static void collect(int stop) {
 }
 
 void update_init(int argc, char** argv) {
-    if (getenv("MVC2_FRAMES") || getenv("MVC2_HEADLESS")) return;
+    if (setup_launcher() || getenv("MVC2_FRAMES") || getenv("MVC2_HEADLESS")) return;
     const char* from = getenv("UMVC2_UPDATE_FROM");
     const char* test_version = getenv("UMVC2_UPDATE_TEST_VERSION");
     if (!update_version_valid(current)) {
@@ -489,9 +490,10 @@ void update_shutdown(int relaunch) {
 
 void update_init(int argc, char** argv) { (void)argc; (void)argv; }
 void update_window_ready(void) {}
-int update_check_disabled(void) { return getenv("MVC2_FRAMES") != NULL; }
+int update_check_disabled(void) { return setup_launcher() || getenv("MVC2_FRAMES") != NULL; }
 void update_check_manual(void) {
     static const char page[] = "https://github.com/" UPDATE_REPO "/releases";
+    if (update_check_disabled()) return;
     if (!SDL_SUCCEEDED(SDL_OpenURL(page))) host_log("update: could not open %s (%s)", page, SDL_GetError());
 }
 int update_turn(int front) { (void)front; return 0; }

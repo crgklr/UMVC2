@@ -43,6 +43,7 @@
 #endif
 #include "menu_sdl.h"
 #include "setup_screen.h"
+#include "setup_discs.h"
 #include "setup_view.h"
 #include "port_profile.h"
 #include "options_host.h"
@@ -2232,10 +2233,10 @@ int main(int argc, char** argv) {
     /* Both the legacy missing-disc page and Disc Setup need saved bindings. */
     input_init();
     if (!pick_game(argc, argv) && pick_why() != PICK_SETUP && !missing_screen(argc, argv)) {
-        return getenv("RECOMPLAUNCHER") != NULL ? 3 : 1;
+        return setup_launcher() ? LAUNCHER_MISSING_DISC : 1;
     }
     if (!setup_screen_run(argc, argv)) {
-        return getenv("RECOMPLAUNCHER") != NULL ? 3 : 1;
+        return setup_launcher() ? LAUNCHER_MISSING_DISC : 1;
     }
     rd_quality(config_get("render"));   /* MVC2_RDQUALITY overrides it */
     pace_init();

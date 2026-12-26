@@ -19,6 +19,7 @@
 #include "port_menu.h"
 #include "music_menu.h"
 #include "update_check.h"
+#include "setup_discs.h"
 #include "snd.h"
 #include "stage_audio.h"
 #ifdef MVC2_SDL3
@@ -695,6 +696,7 @@ static const ROW* page_rows(int page, int* count) {
 #ifdef MVC2_NETPLAY
     case OPT_NETWORK:
         *count = sizeof network_rows / sizeof network_rows[0];
+        if (setup_launcher()) (*count)--;  /* The launcher handles updates (last row). */
         return network_rows;
 #endif
     }

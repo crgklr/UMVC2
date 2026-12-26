@@ -10,6 +10,10 @@
 #include <stdio.h>
 #include "dc_vfs.h"
 
+/* RecompLauncher reserves exit 3 for possible Windows crashes. */
+enum { LAUNCHER_MISSING_DISC = 20 };
+int setup_launcher(void);
+
 /* where the typed folders go: $RECOMPLAUNCHER_DATA when set, else $MVC2_DATA (tests), else <base>/data. base is the
    folder of the executable (the AppImage's), as host_save_path gives it, with its trailing slash or without */
 const char* setup_data_dir(const char* base, char* buf, size_t size);
@@ -66,8 +70,8 @@ void setup_parse_args(int argc, char** argv, SetupArgs* a);
 int setup_is_option(const char* arg, int* words);
 
 /* RecompLauncher's headless step: lines "progress <0..1> <text>", "wrong-input <id> <reason>" on out. 0 on success
-   (also when it was already built), 2 for a wrong disc, 3 when a disc was needed and none given, 4 for a failure to
-   write or read. Quiet extraction for a start with disc arguments (no --prepare) is the same call with out = NULL. */
+   (also when it was already built), 2 for a wrong disc, 3 (20 under the launcher) for a missing disc, 4 for
+   a write or memory failure. Quiet extraction for a start with disc arguments uses out = NULL. */
 int setup_prepare(const SetupArgs* a, const char* data_dir, FILE* out);
 
 #endif

@@ -10,6 +10,11 @@
 #include <string.h>
 #include <sys/stat.h>
 
+int setup_launcher(void) {
+    const char* value = getenv("RECOMPLAUNCHER");
+    return value && strcmp(value, "1") == 0;
+}
+
 /* ---- folders ---- */
 
 static const char* join_base(const char* base, const char* name, char* buf, size_t size) {
@@ -353,13 +358,20 @@ static void say_progress(void* user, uint64_t done, uint64_t total, const char* 
 
 static int fail_line(FILE* out, int game, const char* why, int code) {
     char text[400];
+    int managed = setup_launcher();
     snprintf(text, sizeof text, "%s", why);
     one_line(text);
     if (out != NULL) {
-        fprintf(out, "wrong-input %s %s\n", vfs_game_id[game], text);
+        /* Only a bad input should clear a player's pick. Keep the standalone script IDs. */
+        if (!managed)
+            fprintf(out, "wrong-input %s %s\n", vfs_game_id[game], text);
+        else if (code == 4)
+            fprintf(out, "%s\n", text);
+        else
+            fprintf(out, "wrong-input disc%d %s\n", game + 1, text);
         fflush(out);
     }
-    return code;
+    return managed && code == 3 ? LAUNCHER_MISSING_DISC : code;
 }
 
 int setup_prepare(const SetupArgs* a, const char* data_dir, FILE* out) {
@@ -376,14 +388,16 @@ int setup_prepare(const SetupArgs* a, const char* data_dir, FILE* out) {
         return 0;
     }
     if (need_mvc2 && (!a->disc || !a->disc[0])) {
-        return fail_line(out, VFS_MVC2, "no disc was given", 3);
+        return fail_line(out, VFS_MVC2, setup_launcher() ? "Choose the USA Marvel vs. Capcom 2 Dreamcast disc."
+                                                       : "no disc was given", 3);
     }
     rep.out = out;
     rep.step = 0;
     rep.steps = need_mvc2 + need_cvs2;
     rep.last = -1;
     if (!vfs_mkdirs(data_dir)) {
-        return fail_line(out, need_mvc2 ? VFS_MVC2 : VFS_CVS2, "the data folder cannot be made", 4);
+        return fail_line(out, need_mvc2 ? VFS_MVC2 : VFS_CVS2,
+                         "Cannot create the data folder. Check write access and free space.", 4);
     }
     if (need_mvc2) {
         VfsHooks h = { say_progress, NULL, &rep };
