@@ -9,6 +9,10 @@
 </p>
 
 <p align="center">
+  <a href="https://recomplauncher.com/game/umvc2"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+</p>
+
+<p align="center">
   <a href="https://raw.githubusercontent.com/djultra64/UMVC2/main/docs/images/umvc2-features-full.png"><img src="docs/images/umvc2-features.png" alt="Are you ready to take a ride, again? Ultimate Marvel vs. Capcom 2 — 60 fighters in Ultimate Mode. New balance, fighters and stages. See below for setup, game modes, training, controls and online play." width="100%"></a>
 </p>
 
@@ -25,7 +29,11 @@
 
 > **Setup requires both Dreamcast discs.** Bring your own copies of **Marvel vs. Capcom 2 (USA)** and **Capcom vs. SNK 2 (Japan)**. Both downloads include the importer. No disc images, extracted game files or music are included.
 
-1. **Download 0.3.2** using one of the links above. Extract the entire archive into a folder you can write to.
+**[RecompLauncher](https://recomplauncher.com/game/umvc2)** users can select both discs in Easy Setup, then press **Play**. The launcher manages updates and keeps your imported files, settings, saves and mods in `recompdata/`.
+
+### Manual installation
+
+1. **Download 0.3.2** using the Windows or Linux button above. Extract the entire archive into a folder you can write to.
 2. **Start the game** using the file for your system.
 
    | System | What to run |
