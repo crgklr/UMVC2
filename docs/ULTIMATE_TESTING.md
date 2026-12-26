@@ -13,7 +13,7 @@ The build mounts this directory read-only for the tests. The archive excludes it
 ```sh
 export MVC2_LINUX_TESTS=ON
 export MVC2_TIMING_DISC="$DISC"
-sh ports/tools/linux/build.sh 0.3.2 "$OUT"
+sh ports/tools/linux/build.sh 0.3.3 "$OUT"
 ```
 
 Without `MVC2_TIMING_DISC`, CTest reports `ultimate_timing` as skipped. Inspect the
@@ -31,7 +31,7 @@ CTest results before counting the retail data checks as passed.
 
 Use a separate unstripped install of the same build for the scenarios that inspect game
 state. Set `GAME` to the directory containing `umvc2` and its SDL library and `ARCHIVE`
-to `umvc2-linux-0.3.2.tar.gz` with its adjacent checksum. Keep several GiB free under
+to `umvc2-linux-0.3.3.tar.gz` with its adjacent checksum. Keep several GiB free under
 `TMPDIR` for the per-step dumps. Set `DISC` to the extracted USA disc, `CVS2` to the
 Japanese Dreamcast image or folder and `DATA` to a separate, writable data directory.
 Use absolute paths.

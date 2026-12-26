@@ -1,6 +1,6 @@
 # Ultimate Marvel vs. Capcom 2
 
-**Interface and lettering · UMVC2 0.3.2 · Windows and Linux**
+**Interface and lettering · UMVC2 0.3.3 · Windows and Linux**
 
 The game uses an 854 × 480 canvas. The [main menu](GAME_MODES.md#menu), character
 select and [customization pages](COLOR_EDIT_AND_MODS.md) use English labels and

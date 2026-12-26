@@ -1,6 +1,6 @@
 # Color Edit and custom music
 
-**UMVC2 0.3.2 · Windows and Linux · 16:9 · djultra64**
+**UMVC2 0.3.3 · Windows and Linux · 16:9 · djultra64**
 
 The player guide covers [color controls](../ports/port/dist/PLAYING.md#color-edit) and
 [music files](../ports/port/dist/PLAYING.md#custom-music). Open **Option Mode → Music → Customize Music** for illustrated instructions.

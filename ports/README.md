@@ -43,7 +43,7 @@ For each game choose one of the following formats.
 
 Disc Setup copies the required files once. For extracted files, keep each game in its own directory.
 
-The Linux AppImage can install signed updates. Windows 0.3.2 does not update itself.
+RecompLauncher handles updates for managed installations. The standalone Linux AppImage can install signed updates.
 **Online Mode → Check for Updates** opens the releases page in your browser on Windows.
 Download the new zip, quit the game and back up the folder. Extract the zip elsewhere and copy
 the contents of the versioned folder beside your current executable, skipping the sample `umvc2.cfg`.

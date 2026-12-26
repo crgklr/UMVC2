@@ -1,6 +1,6 @@
 # Game modes and progression
 
-**UMVC2 0.3.2 · Windows and Linux**
+**UMVC2 0.3.3 · Windows and Linux**
 
 [Main menu](#menu) · [Online](#online) · [Ultimate](#ultimate) · [Character select](#selection) ·
 [Secret Factor](#saving) · [Roster](#roster) · [Checks](#tests) · [Source](#integration)

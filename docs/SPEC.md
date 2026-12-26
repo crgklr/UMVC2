@@ -1,8 +1,8 @@
 # Ultimate Marvel vs. Capcom 2
 
-**Release specification · 0.3.2 · Windows and Linux**
+**Release specification · 0.3.3 · Windows and Linux**
 
-[Release notes](releases/0.3.2.md) · [Player guide](../ports/port/dist/PLAYING.md) ·
+[Release notes](releases/0.3.3.md) · [Player guide](../ports/port/dist/PLAYING.md) ·
 [Modes and progression](GAME_MODES.md) · [Rebalance](ULTIMATE_REBALANCE.md) · [Build instructions](../ports/README.md)
 
 ## Installation
@@ -14,7 +14,7 @@ The distribution contains the importer and excludes the discs, extracted files a
 | Platform | Package entry point | Requirements |
 |---|---|---|
 | Windows | `umvc2.exe` with the two included DLLs | 64-bit Windows 10 version 1903 or later, or Windows 11 |
-| Linux | `umvc2-0.3.2-i686.AppImage` | x86 with 32-bit support, glibc 2.31 or later and 32-bit graphics drivers |
+| Linux | `umvc2-0.3.3-i686.AppImage` | x86 with 32-bit support, glibc 2.31 or later and 32-bit graphics drivers |
 
 The renderer uses a fixed 16:9 canvas with aspect or integer scaling. The
 [visual guide](VISUAL_DESIGN.md) describes the interface and the title lettering.

@@ -3,9 +3,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/djultra64/UMVC2/releases/download/0.3.2/umvc2-windows-0.3.2.zip"><img src="docs/images/download-windows.svg" alt="Download 0.3.2 for Windows" width="244"></a>
+  <a href="https://github.com/djultra64/UMVC2/releases/download/0.3.3/umvc2-windows-0.3.3-i686.zip"><img src="docs/images/download-windows.svg" alt="Download 0.3.3 for Windows" width="244"></a>
   &nbsp;
-  <a href="https://github.com/djultra64/UMVC2/releases/download/0.3.2/umvc2-linux-0.3.2.tar.gz"><img src="docs/images/download-linux.svg" alt="Download 0.3.2 for Linux" width="244"></a>
+  <a href="https://github.com/djultra64/UMVC2/releases/download/0.3.3/umvc2-linux-0.3.3.tar.gz"><img src="docs/images/download-linux.svg" alt="Download 0.3.3 for Linux" width="244"></a>
 </p>
 
 <p align="center">
@@ -18,7 +18,7 @@
 
 <p align="center">
   <a href="https://raw.githubusercontent.com/djultra64/UMVC2/main/docs/images/umvc2-features-full.png">Full-resolution poster</a> ·
-  <a href="https://github.com/djultra64/UMVC2/releases/tag/0.3.2">Release notes</a> ·
+  <a href="https://github.com/djultra64/UMVC2/releases/tag/0.3.3">Release notes</a> ·
   <a href="ports/port/dist/PLAYING.md">Player guide</a> ·
   <a href="docs/ULTIMATE_REBALANCE.md#fighters">Balance guide for all 56 returning fighters</a>
 </p>
@@ -29,24 +29,24 @@
 
 > **Setup requires both Dreamcast discs.** Bring your own copies of **Marvel vs. Capcom 2 (USA)** and **Capcom vs. SNK 2 (Japan)**. Both downloads include the importer. No disc images, extracted game files or music are included.
 
-**[RecompLauncher](https://recomplauncher.com/game/umvc2)** users can select both discs in Easy Setup, then press **Play**. The launcher manages updates and keeps your imported files, settings, saves and mods in `recompdata/`.
+**[RecompLauncher](https://recomplauncher.com/game/umvc2)** users can select both discs in Easy Setup, then press **Play** to open the game directly. The launcher manages updates and keeps your imported files, settings, saves and mods in `recompdata/`.
 
 ### Manual installation
 
-1. **Download 0.3.2** using the Windows or Linux button above. Extract the entire archive into a folder you can write to.
+1. **Download 0.3.3** using the Windows or Linux button above. Extract the entire archive into a folder you can write to.
 2. **Start the game** using the file for your system.
 
    | System | What to run |
    |---|---|
    | 64-bit Windows 10 (1903 or later) or Windows 11 | Open `umvc2.exe`. Leave `SDL3.dll` and `libwinpthread-1.dll` beside it. |
-   | x86 Linux with 32-bit support and glibc 2.31 or newer | Run `./umvc2-0.3.2-i686.AppImage`. Enable execution with `chmod +x umvc2-0.3.2-i686.AppImage` if needed. |
+   | x86 Linux with 32-bit support and glibc 2.31 or newer | Run `./umvc2-0.3.3-i686.AppImage`. Enable execution with `chmod +x umvc2-0.3.3-i686.AppImage` if needed. |
 
 3. In **Disc Setup**, choose the US Dreamcast release of Marvel vs. Capcom 2 first, then the Japanese Dreamcast release of Capcom vs. SNK 2. You can also put both images in `disc/` before you start.
 4. Keep the resulting `data/` folder beside the game. After import you can play offline with the source images disconnected.
 
 Setup accepts Dreamcast CHD, GDI or CUE with accompanying tracks, track 3 ISO or BIN, and extracted disc folders. Keep each disc’s loose files in a separate directory. A PlayStation 2 image with the same title will fail the platform check. [Disc formats and troubleshooting](ports/port/dist/PLAYING.md#first-start-your-discs)
 
-Both builds are 32-bit x86. On Linux, install the 32-bit driver for your chosen Vulkan or OpenGL renderer. If FUSE is unavailable, run `./umvc2-0.3.2-i686.AppImage --appimage-extract-and-run`. See the [Linux and Steam Deck guide](ports/port/dist/PLAYING.md#linux-and-a-steam-machine).
+Both builds are 32-bit x86. On Linux, install the 32-bit driver for your chosen Vulkan or OpenGL renderer. If FUSE is unavailable, run `./umvc2-0.3.3-i686.AppImage --appimage-extract-and-run`. See the [Linux and Steam Deck guide](ports/port/dist/PLAYING.md#linux-and-a-steam-machine).
 
 ## Choose your rules
 
@@ -54,7 +54,7 @@ Both builds are 32-bit x86. On Linux, install the 32-bit driver for your chosen 
 |---|---|---|
 | Roster | 56 classic fighters | 56 returning fighters plus four unlockable newcomers |
 | Local play | Arcade, Versus, Training and Score Attack | Arcade, Versus and Training |
-| [Online play](ports/port/dist/PLAYING.md#netplay) | Windows and Linux together | Unavailable in 0.3.2 |
+| [Online play](ports/port/dist/PLAYING.md#netplay) | Windows and Linux together | Unavailable in 0.3.3 |
 
 In **[Ultimate](docs/GAME_MODES.md#ultimate)**, pick three different fighters and an assist type for each. Both reserves can assist. The badge under the timer shows when the rebalance is active.
 

@@ -1,15 +1,15 @@
 # UMVC2 release packages
 
 Download your platform's files from [djultra64/UMVC2](https://github.com/djultra64/UMVC2/releases).
-Use the source tag that matches your download. A release version is a plain SemVer tag such as `0.3.2`.
+Use the source tag that matches your download. A release version is a plain SemVer tag such as `0.3.3`.
 
 ## Verify a download
 
 On Windows, place the ZIP and its matching `.sha256` file in the same directory and open PowerShell there.
-Use the downloaded filename in place of the 0.3.2 example below.
+Use the downloaded filename in place of the 0.3.3 example below.
 
 ```powershell
-$archive = 'umvc2-windows-0.3.2.zip'
+$archive = 'umvc2-windows-0.3.3-i686.zip'
 $expected = ((Get-Content -LiteralPath "$archive.sha256" -Raw) -split '\s+')[0]
 if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $expected) {
     throw 'The ZIP does not match its checksum.'
@@ -21,8 +21,8 @@ To check the signature with Python 3 and OpenSSL 3, run the other command from t
 with the path to your archive. Leave the original archive name intact.
 
 ```sh
-sha256sum -c umvc2-linux-0.3.2.tar.gz.sha256
-python3 ports/tools/release/update.py verify /path/to/umvc2-linux-0.3.2.tar.gz
+sha256sum -c umvc2-linux-0.3.3.tar.gz.sha256
+python3 ports/tools/release/update.py verify /path/to/umvc2-linux-0.3.3.tar.gz
 ```
 
 ## Build the archives and standalone AppImage
@@ -32,7 +32,7 @@ The Windows example cross-compiles with MinGW-w64 in a Debian container. The
 [MSYS2 build](../../README.md#pc-windows-msys2-mingw32) also works with the Windows packaging script.
 
 ```sh
-version=0.3.2
+version=0.3.3
 mkdir -p dist
 MVC2_LINUX_TESTS=ON sh ports/tools/linux/build.sh "$version" dist
 podman build -t localhost/umvc2-mingw-i686 -f ports/tools/windows/Containerfile ports/tools/windows

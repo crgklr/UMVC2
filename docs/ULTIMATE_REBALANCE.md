@@ -1,6 +1,6 @@
 # Ultimate Mode rebalance guide
 
-**UMVC2 0.3.2 · Windows and Linux · djultra64**
+**UMVC2 0.3.3 · Windows and Linux · djultra64**
 
 Pick **Ultimate** in Single Player, local Versus or Training. The badge under the timer
 shows when the rebalance is active. This guide covers the 56 returning fighters. For
