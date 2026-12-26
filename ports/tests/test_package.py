@@ -22,6 +22,8 @@ def check_package(out, version):
                 "licenses/LGPL2.txt", "licenses/musl.txt", "licenses/zlib.txt",
                 "disc/README.txt"}
     subprocess.run(["sha256sum", "-c", name + ".tar.gz.sha256"], cwd=out, check=True)
+    standalone = name + "-i686.AppImage"
+    subprocess.run(["sha256sum", "-c", standalone + ".sha256"], cwd=out, check=True)
     with tempfile.TemporaryDirectory(prefix="mvc2 packages ") as tmp:
         old = Path(tmp) / "old"
         profile = make_profile(old)
@@ -39,10 +41,13 @@ def check_package(out, version):
             require(path.stat().st_size > 100, f"Missing notice text for {path.name}")
         require((new / "umvc2-relay").stat().st_mode & 0o100, "Relay is not executable")
         app = new / image
+        require(app.read_bytes() == (out / standalone).read_bytes(), "Launcher and archive AppImages differ")
         offset = subprocess.check_output([app, "--appimage-offset"], text=True).strip()
         listing = subprocess.check_output(["unsquashfs", "-o", offset, "-ls", app], text=True)
         contents = {".DirIcon", "AppRun", "libSDL3.so.0", "libxkbcommon.so.0",
-                    "umvc2.desktop", "umvc2.png", "umvc2", "recomplauncher.json", "umvc2.cfg"}
+                    "umvc2.desktop", "umvc2.png", "umvc2", "recomplauncher.json", "umvc2.cfg",
+                    "licenses", "NOTICE.md", "LICENSE.txt", "PLAYING.md"}
+        contents.update(path for path in expected if path.startswith("licenses/"))
         entries = {line for line in listing.splitlines() if line.startswith("squashfs-root")}
         require(entries == {"squashfs-root"} | {"squashfs-root/" + p for p in contents},
                 f"Unexpected AppImage contents {listing}")

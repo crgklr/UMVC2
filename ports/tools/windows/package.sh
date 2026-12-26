@@ -1,6 +1,6 @@
 #!/bin/sh
 # usage: tools/windows/package.sh VERSION INSTALLED OUTDIR SDL3
-# The Windows package: OUTDIR/umvc2-windows-VERSION.zip and its .sha256, from the folder `cmake --install` filled
+# The Windows package: OUTDIR/umvc2-windows-VERSION-i686.zip and its .sha256, from the folder `cmake --install` filled
 # (INSTALLED, which is left as it is) and SDL3, the folder given to CMake as CMAKE_PREFIX_PATH (.../i686-w64-mingw32).
 # In MSYS2 (.github/workflows/release.yml) and in a Linux cross toolchain alike. It holds the files listed below and no
 # others: one that is missing, empty or not known, a disc's file say, stops it.
@@ -120,7 +120,8 @@ find "$s" -type d -exec chmod 755 {} +
 find "$s" -type f -exec chmod 644 {} +
 chmod 755 "$s"/*.exe "$s"/*.dll
 TZ=UTC find "$s" -exec touch -t 202612230000.00 {} +
-rm -f "$out/$name.zip" "$out/$name.zip.sha256"
-(cd "$stage" && find "$name" | LC_ALL=C sort | TZ=UTC zip -q -X -9 "$out/$name.zip" -@)
-(cd "$out" && sha256sum "$name.zip" > "$name.zip.sha256")
-ls -l "$out/$name.zip"
+archive="$name-i686.zip"
+rm -f "$out/$archive" "$out/$archive.sha256"
+(cd "$stage" && find "$name" | LC_ALL=C sort | TZ=UTC zip -q -X -9 "$out/$archive" -@)
+(cd "$out" && sha256sum "$archive" > "$archive.sha256")
+ls -l "$out/$archive"

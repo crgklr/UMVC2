@@ -16,7 +16,7 @@ try {
     Expand-Archive -LiteralPath $Archive -DestinationPath $testRoot
     $game = Join-Path $testRoot "umvc2-windows-$Version"
     $program = Join-Path $game 'umvc2.exe'
-    foreach ($name in 'umvc2.exe', 'SDL3.dll', 'libwinpthread-1.dll', 'umvc2-relay.exe', 'PLAYING.md') {
+    foreach ($name in 'umvc2.exe', 'SDL3.dll', 'libwinpthread-1.dll', 'umvc2-relay.exe', 'PLAYING.md', 'recomplauncher.json') {
         if (!(Test-Path -LiteralPath (Join-Path $game $name) -PathType Leaf)) { throw "Missing $name" }
     }
     $metadata = (Get-Item -LiteralPath $program).VersionInfo

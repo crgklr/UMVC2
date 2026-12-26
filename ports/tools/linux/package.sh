@@ -1,8 +1,6 @@
 #!/bin/sh
 # usage: tools/linux/package.sh VERSION BUILD OUTDIR   (in Dockerfile's toolchain)
-# The Linux package: OUTDIR/umvc2-linux-VERSION.tar.gz, as the Windows zip with umvc2-VERSION-i686.AppImage in place of
-# the executable (umvc2, libSDL3.so.0 and libxkbcommon.so.0 in it, with umvc2.desktop and the icon; umvc2-relay beside it), and its .sha256. The game keeps its
-# data, umvc2.cfg and saves beside the AppImage ($APPIMAGE, port/sdl/start.c).
+# Ship the AppImage directly for launchers and inside the existing archive for standalone updates.
 set -eu
 v=${1:?usage: package.sh VERSION BUILD OUTDIR} build=${2:?} out=${3:?}
 port=$(cd "$(dirname "$0")/../.." && pwd)
@@ -32,10 +30,6 @@ open(sys.argv[2], "wb").write(b[at:at + size])
 EOF
 ln -s umvc2.png "$app/.DirIcon"
 chmod 644 "$app/umvc2.desktop" "$app/umvc2.png" "$app/libSDL3.so.0" "$app/libxkbcommon.so.0" "$app/recomplauncher.json" "$app/umvc2.cfg"
-# Host SELinux labels cannot be restored when the launcher extracts the image.
-mksquashfs "$app" "$stage/app.squashfs" -root-owned -noappend -no-xattrs -comp zstd -all-time 0 -quiet > /dev/null
-cat /opt/runtime-i686 "$stage/app.squashfs" > "$s/umvc2-$v-i686.AppImage"
-chmod 755 "$s/umvc2-$v-i686.AppImage"
 mkdir -p "$s/disc"
 cat > "$s/disc/README.txt" <<'EOF'
 Disc Setup requires your two Dreamcast discs.
@@ -62,6 +56,16 @@ for license in "$s"/licenses/*.txt; do
     [ -f "$license" ] || continue
     chmod 644 "$license"
 done
+# The standalone download needs its own guide and notices. Keep the archive's
+# original names so already-installed AppImages can still verify and apply it.
+cp -R "$s/licenses" "$s/LICENSE.txt" "$s/NOTICE.md" "$s/PLAYING.md" "$app/"
+# Host SELinux labels cannot be restored when the launcher extracts the image.
+mksquashfs "$app" "$stage/app.squashfs" -root-owned -noappend -no-xattrs -comp zstd -all-time 0 -quiet > /dev/null
+image="$name-i686.AppImage"
+cat /opt/runtime-i686 "$stage/app.squashfs" > "$s/umvc2-$v-i686.AppImage"
+chmod 755 "$s/umvc2-$v-i686.AppImage"
+cp "$s/umvc2-$v-i686.AppImage" "$out/$image"
+(cd "$out" && sha256sum "$image" > "$image.sha256")
 tar --format=ustar --sort=name --owner=0 --group=0 --numeric-owner -C "$stage" -czf "$out/$name.tar.gz" "$name"
 (cd "$out" && sha256sum "$name.tar.gz" > "$name.tar.gz.sha256")
 ls -l "$out/$name.tar.gz"

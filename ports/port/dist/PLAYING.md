@@ -12,12 +12,16 @@ Play on Windows or Linux with your own Dreamcast discs. This project builds on
 
 Choose a writable folder. If you already have the game, see [Upgrading](#upgrading).
 
-- **Windows.** Unpack all of `umvc2-windows-VERSION.zip` and run `umvc2.exe`. Keep `SDL3.dll` and
+- **RecompLauncher.** Install [UMVC2](https://recomplauncher.com/game/umvc2) and select both discs in
+  Easy Setup in the order below. Press **Play** after import. Your files live in `recompdata/` inside
+  the installation. Use **Open Mods Folder** for mods and **Open Saves and Settings Folder** for saves.
+- **Windows.** Unpack the Windows ZIP and run `umvc2.exe`. Keep `SDL3.dll` and
   `libwinpthread-1.dll` beside it. The 32-bit game runs on 64-bit Windows 10 or Windows 11.
   On Windows 10, the game needs version 1903 or later for UTF-8 file paths.
   Keep the install path well under 260 characters. You can change music files while the game runs,
   but quit before renaming or deleting the `mods\music` or `mods\music\stages` folder.
-- **Linux.** Unpack `umvc2-linux-VERSION.tar.gz` and run `umvc2-VERSION-i686.AppImage`.
+- **Linux.** Run the standalone `umvc2-linux-VERSION-i686.AppImage` or unpack
+  `umvc2-linux-VERSION.tar.gz` and run `umvc2-VERSION-i686.AppImage`.
   See [Linux and a Steam Machine](#linux-and-a-steam-machine) for requirements.
 
 Disc Setup needs **both Dreamcast discs** on first start. It copies the files into the `data/` folder beside
@@ -47,7 +51,8 @@ For an extracted disc, open its folder and select the option to use it.
 - **Direct access.** A folder argument or `MVC2_DC_DISC=FOLDER` reads the USA disc in place. The second
   disc still needs to be imported.
 - **Launchers.** With `RECOMPLAUNCHER_DATA` set, the game uses that folder for data, settings, saves, logs
-  and `mods/`.
+  and `mods/`. With `RECOMPLAUNCHER=1`, missing discs return 20 and setup identifies the two inputs as
+  `disc1` and `disc2`. A write or memory failure returns 4.
 
 ## Keys
 
@@ -774,7 +779,11 @@ If the profile cannot be read at startup, you can continue temporarily. Back up 
 
 ## Upgrading
 
-On Linux, the AppImage checks for a newer signed UMVC2 release in the background when it starts. The title screen,
+**RecompLauncher manages its own installations.** The in-game update check is disabled on both
+platforms. When setup runs after an update, it reuses a complete import without the original discs.
+If you need to repair an older import, you may need to select the discs again.
+
+On standalone Linux installations, the AppImage checks for a newer signed UMVC2 release in the background when it starts. The title screen,
 main menu or Online Mode can offer **DOWNLOAD AND INSTALL**, **NOT NOW** or **SKIP THIS VERSION**. **NOT NOW** asks
 again next launch. **SKIP THIS VERSION** remembers that release. After installation, choose **RESTART NOW** to load
 it immediately or **LATER** to load it at your next launch.
@@ -787,7 +796,7 @@ On Linux, set `update_check = off` in `umvc2.cfg` to turn off the automatic chec
 **Online Mode → Check for Updates** checks on demand using the system's `curl`.
 
 On Windows, **Online Mode → Check for Updates** opens the releases page in your browser.
-Download `umvc2-windows-VERSION.zip`, quit the game and back up your game folder.
+Download the Windows ZIP, quit the game and back up your game folder.
 Extract the zip to a temporary location. Open its versioned folder and copy the **contents** into
 your existing folder, beside the old `umvc2.exe`. Replace the program and both DLLs together.
 Skip the sample `umvc2.cfg`. Keep `data/`, `mods/`, `savegame.bin`, `umvc2_colors.json` and your captures.
@@ -821,7 +830,8 @@ and the 32-bit driver for your chosen graphics backend (Vulkan or OpenGL).
 Extract the archive into a writable folder. Keep `data/`, `umvc2.cfg` and your saves
 beside the AppImage, or in `RECOMPLAUNCHER_DATA` if a launcher sets it.
 
-Replace `VERSION` with the version you downloaded. The following commands make the
+Replace `VERSION` with the version you downloaded. For a standalone download, use the
+filename `umvc2-linux-VERSION-i686.AppImage` instead. The following commands make the
 file executable and print its embedded version without starting a game.
 
 ```sh

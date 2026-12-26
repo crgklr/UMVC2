@@ -20,7 +20,7 @@ The [architecture overview](#how-it-fits-together) explains how these pieces int
 
 ## Playing
 
-- **Windows.** Unpack `umvc2-windows-VERSION.zip` into a writable folder and run `umvc2.exe`.
+- **Windows.** Unpack the Windows ZIP into a writable folder and run `umvc2.exe`.
   Keep `SDL3.dll` and `libwinpthread-1.dll` beside it. The game runs on 64-bit Windows 10
   (version 1903 or later) and Windows 11.
 - **Linux.** Unpack `umvc2-linux-VERSION.tar.gz` into a writable folder and run `umvc2-VERSION-i686.AppImage`.

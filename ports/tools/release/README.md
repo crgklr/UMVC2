@@ -1,11 +1,12 @@
 # UMVC2 release packages
 
-Download the two game archives from [djultra64/UMVC2](https://github.com/djultra64/UMVC2/releases).
+Download your platform's files from [djultra64/UMVC2](https://github.com/djultra64/UMVC2/releases).
 Use the source tag that matches your download. A release version is a plain SemVer tag such as `0.3.2`.
 
 ## Verify a download
 
 On Windows, place the ZIP and its matching `.sha256` file in the same directory and open PowerShell there.
+Use the downloaded filename in place of the 0.3.2 example below.
 
 ```powershell
 $archive = 'umvc2-windows-0.3.2.zip'
@@ -24,7 +25,7 @@ sha256sum -c umvc2-linux-0.3.2.tar.gz.sha256
 python3 ports/tools/release/update.py verify /path/to/umvc2-linux-0.3.2.tar.gz
 ```
 
-## Build both archives
+## Build the archives and standalone AppImage
 
 Run the following commands from the repository root. The Linux script uses Docker or Podman.
 The Windows example cross-compiles with MinGW-w64 in a Debian container. The
@@ -45,6 +46,16 @@ podman run --rm --network none -v "$PWD:/decomp:ro" -v "$PWD/dist:/out" \
     sh tools/windows/package.sh "$1" /build/installed /out /opt/sdl3/i686-w64-mingw32
 ' sh "$version"
 (cd dist && sha256sum -c ./*.sha256)
+```
+
+The Linux build also produces `umvc2-linux-VERSION-i686.AppImage` and its checksum. Publish this image
+alongside the signed archive so RecompLauncher can unpack it directly. Both contain the same AppImage.
+Keep the tarball name unchanged for existing standalone installs. The Windows ZIP now includes `-i686` in its name.
+
+Check [the manifest](../../port/dist/recomplauncher.json) with Python's `jsonschema` package before release.
+
+```sh
+python3 ports/tools/recomplauncher/validate.py
 ```
 
 Use an isolated source checkout. Keep discs, imports, player files and signing material outside the build context.
@@ -83,9 +94,10 @@ for role in GIT_AUTHOR_IDENT GIT_COMMITTER_IDENT; do
         *) exit 1 ;;
     esac
 done
-windows="dist/umvc2-windows-$version.zip"
+windows="dist/umvc2-windows-$version-i686.zip"
 linux="dist/umvc2-linux-$version.tar.gz"
-gh release create "$version" "$windows" "$windows.sha256" "$linux" "$linux.sha256" "$linux.sig" \
+image="dist/umvc2-linux-$version-i686.AppImage"
+gh release create "$version" "$windows" "$windows.sha256" "$linux" "$linux.sha256" "$linux.sig" "$image" "$image.sha256" \
     --repo "$repo" --verify-tag --title "Ultimate Marvel vs. Capcom 2 $version" \
     --notes-file "docs/releases/$version.md" --prerelease=false
 gh api "repos/$repo/releases/tags/$version" --jq '{tag_name, draft, prerelease}'
