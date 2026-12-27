@@ -24,6 +24,7 @@
 </p>
 
 ## Start playing
+This project was created with AI assistance. If that's not your cup of tea, feel free to move along.
 
 **Ultimate Marvel vs. Capcom 2** is an unofficial native PC port by [djultra64](https://github.com/djultra64). Play in 16:9 on Windows and Linux with 60 fighters in Ultimate Mode or the classic roster in MVC2 Original.
 
