@@ -206,7 +206,9 @@ if(LINUX_X86)
     add_executable(test_arcade test_arcade.c ${GAME}/src/sel_cpu.c ${GAME}/src/sel_decide.c
         ${GAME}/src/sel_tail.c ${PORT}/game/team_cpu.c)
     add_test(NAME L19_arcade COMMAND test_arcade)
-    foreach(test IN ITEMS test_team_score test_fight_output test_arcade)
+    add_executable(test_fighter_cpu_play test_fighter_cpu_play.c ${PORT}/game/fighter_cpu.c)
+    add_test(NAME fighter_cpu_play COMMAND test_fighter_cpu_play)
+    foreach(test IN ITEMS test_team_score test_fight_output test_arcade test_fighter_cpu_play)
         target_sources(${test} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/fighter_stub.c ${PORT}/game/team_match.c ${PORT}/game/port_session.c
             ${PORT}/game/team_roster.c ${PORT}/game/team_rules.c)
         target_include_directories(${test} PRIVATE ${PORT}/include ${PORT}/sdl ${GAME}/include ${GAME}/src)

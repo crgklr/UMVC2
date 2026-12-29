@@ -23,14 +23,15 @@ static inline int fighter_skill(const PLAYER_WORK* p) {
 }
 
 static inline int fighter_decision(PLAYER_WORK* p, const FighterCpu* cpu, unsigned roll) {
+    /* pl_work_set runs em_round_init before pl_work_init, which sets target_w. */
     PLAYER_WORK* e = p->target_w;
     FighterSituation s = {0};
     s.distance = (int)p->em_len_x;
     s.level = fighter_skill(p);
     s.health = p->vital_new;
     s.bars = *p->gauge_level;
-    s.airborne = e->pl_stance == STANCE_AIR;
-    s.attacking = (e->cg_atck_flag & CG_ATCK_ON) && s.distance <= cpu->reach;
+    s.airborne = e && e->pl_stance == STANCE_AIR;
+    s.attacking = e && (e->cg_atck_flag & CG_ATCK_ON) && s.distance <= cpu->reach;
     if (!p->team_ng_timer && vs_sys_work.be_cnt[p->pl_no] == 1) {
         int i;
         for (i = 1; i < 3; ++i) {
