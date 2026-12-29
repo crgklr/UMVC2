@@ -529,14 +529,15 @@ the ground under the same conditions as in MVC2 Original. Her durability is unch
 
 **Wall moves.** Ending or interrupting Cajun Strike, Cajun Escape or Cajun Explosion restores
 normal camera limits. If Gambit returns outside the playfield, the game corrects his position
-on that step. The wall trajectories, cross-ups and Royal Flush spread stay the same.
+on that step. A Cajun Strike after an A2 snapback comes back off the wall instead of leaving the
+screen for good. The wall trajectories, cross-ups and Royal Flush spread stay the same.
 
 - **Counterplay.** Wait to see which side Gambit exits on and punish his recovery. The boundary
   correction still allows the cross-up.
 - **Practice.** Jump to the wall in both corners and try to leave as the CPU attacks. Once the move
   ends, Gambit should be able to move and take hits again.
 
-[Index](#fighters) · [pl_main.c](../src/pl_main.c) · [pl_sub.c](../src/pl_sub.c)
+[Index](#fighters) · [s_pl28.c](../src/s_pl28.c) · [pl_main.c](../src/pl_main.c) · [pl_sub.c](../src/pl_sub.c)
 
 <a id="fighter-02"></a>
 

@@ -382,6 +382,8 @@ if(LINUX_X86)
         ${PORT}/game/port_session.c ${ULTIMATE_SOURCES})
     ultimate_test(combat test_ultimate_combat.c ${GAME}/src/chrdef.c ${GAME}/src/combo.c
         ${GAME}/src/pl_act.c ${GAME}/src/pl_sub.c ${PORT}/game/port_session.c ${ULTIMATE_SOURCES})
+    ultimate_test(gambit test_ultimate_gambit.c ${GAME}/src/o_sub1.c ${GAME}/src/lib/libnaomi/nlmath.c
+        ${PORT}/game/port_session.c)
     ultimate_test(timing ultimate_timing/fixture.c ultimate_timing/boxes.c
         ultimate_timing/trajectory.c ultimate_timing/charging_star.c
         ultimate_timing/venom.c ultimate_timing/megaman.c ${GAME}/src/pl_data_tbl.c
