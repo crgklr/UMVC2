@@ -1,6 +1,7 @@
 /* Standalone Dreamcast stage packs. Only the static STGXX pair is loaded.
    No disc files are changed and no code from the pack is executed. */
 #include "stage_mods.h"
+#include "stage_options.h"
 #include "stage_pack.h"
 #include "stage_audio.h"
 #include "naomi_host.h"
@@ -316,7 +317,7 @@ static void scan(const char *root) {
     if (elsewhere && *elsewhere && count < STAGE_MOD_LIMIT) scan_disc(elsewhere);
 }
 
-int host_stage_count(void) { return net_blocks() ? 0 : count; }
+int host_stage_count(void) { return net_blocks() ? 0 : stage_choices(session_rules(), count); }
 
 /* the id of the first stage of a disc kind (1: Aomori), 0 if there is none */
 int host_stage_find(int kind) {
@@ -342,7 +343,8 @@ int host_stage_draw(int n) {
 }
 
 int host_stage_draw_count(void) {
-    return host_stage_count() - (host_stage_find(STAGE_KIND_CVS2_TRAINING) != 0);
+    int available = host_stage_count();
+    return available ? available - (host_stage_find(STAGE_KIND_CVS2_TRAINING) != 0) : 0;
 }
 
 void *host_stage_preview(int id) {

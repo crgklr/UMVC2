@@ -246,6 +246,46 @@ static void button(SDL_Joystick* joy, int code, int down) {
     assert(SDL_SetJoystickVirtualButton(joy, code, down != 0));
 }
 
+static void test_macros(void) {
+    BINDING rt = { BIND_AXIS, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 1 };
+    BINDING rb = { BIND_BUTTON, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, 0 };
+    BINDING r3 = { BIND_BUTTON, SDL_GAMEPAD_BUTTON_RIGHT_STICK, 0 };
+    HOST_INPUT in = {0};
+    profile_size = 0;
+    input_init();
+    SDL_JoystickID id = attach_pad(SDL_GAMEPAD_TYPE_XBOXONE, "Macro test");
+    SDL_Joystick* pad = SDL_GetGamepadJoystick(input_pad(0));
+    assert(!bindings[0][ACT_2P][0].type && !bindings[0][ACT_2K][0].type);
+    input_set(0, ACT_2P, &rb);
+    input_set(0, ACT_2K, &rt);
+    input_save(0);
+    input_init();
+    button(pad, rb.code, 1);
+    pump(ACT_2P, id);
+    input_read(&in);
+    assert(in.player[0] == (JVS_B1 | JVS_B2) && !in.player[1]);
+    button(pad, rb.code, 0);
+    assert(SDL_SetJoystickVirtualAxis(pad, rt.code, 32767));
+    pump(ACT_2K, id);
+    memset(&in, 0, sizeof in);
+    input_read(&in);
+    assert(in.player[0] == (JVS_B4 | JVS_B5));
+    input_menu_mode(1);
+    memset(&in, 0, sizeof in);
+    input_read(&in);
+    assert(!in.player[0]);
+    input_menu_mode(0);
+    input_set(0, ACT_2K, &r3);
+    assert(input_conflicts(ACT_2P, ACT_2K) && !input_conflicts(ACT_2K, ACT_RULES));
+    button(pad, r3.code, 1);
+    pump(ACT_2K, id);
+    assert(input_action_down(0, ACT_2K) && input_action_down(0, ACT_RULES));
+    assert(SDL_DetachVirtualJoystick(id));
+    pump(ACT_CONFIRM, 0);
+    profile_size = 0;
+    input_init();
+}
+
 static void test_controllers(void) {
     assert(!host_two_controllers());
     SDL_JoystickID ps_id = attach_pad(SDL_GAMEPAD_TYPE_PS5, "Test PlayStation");
@@ -587,6 +627,7 @@ int main(void) {
     test_controllers();
     test_waiting_controller();
     test_steam_escape();
+    test_macros();
     test_color_bindings();
     test_option_inputs();
     test_save_dialog();

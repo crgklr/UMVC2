@@ -26,6 +26,7 @@ const INPUT_ACTION input_actions[ACTIONS] = {
     { "confirm", 0 },      { "back", 0 },        { "undo", 0 },          { "rules", 0 },
     { "ready", 0 },        { "apply", 0 },       { "compare", 0 },       { "save", 0 },
     { "change color", 0 }, { "editor back", 0 }, { "disc dialog", 0 },
+    { "2p", JVS_B1 | JVS_B2 }, { "2k", JVS_B4 | JVS_B5 },
 };
 
 BINDING bindings[2][ACTIONS][MAX_BINDINGS];
@@ -267,7 +268,7 @@ int input_conflicts(int act, int other) {
         GAME | TEAM | SWATCH | COLOR | DISC, GAME | TEAM | SWATCH | COLOR | DISC,
         GAME, GAME, GAME, GAME, GAME, GAME, GAME | SWATCH, GAME,
         TEAM | COLOR | SWATCH | DISC, TEAM | COLOR | SWATCH | DISC, TEAM | SWATCH, TEAM | SWATCH, TEAM | DISC,
-        SWATCH, SWATCH, SWATCH, COLOR | SWATCH, SWATCH, DISC,
+        SWATCH, SWATCH, SWATCH, COLOR | SWATCH, SWATCH, DISC, GAME, GAME,
     };
     /* Editor aliases may share the corresponding menu button. */
     if (act != other) {
@@ -861,6 +862,10 @@ void input_read(HOST_INPUT* in) {
             if (input_action_down(pl, action)) {
                 in->player[pl] |= input_actions[a].bit;
             }
+        }
+        if (!menu_mode) {
+            if (input_action_down(pl, ACT_2P)) in->player[pl] |= input_actions[ACT_2P].bit;
+            if (input_action_down(pl, ACT_2K)) in->player[pl] |= input_actions[ACT_2K].bit;
         }
 #ifdef MVC2_DC
         in->player[pl] |= !menu_mode && input_action_down(pl, ACT_COIN) ? input_actions[ACT_COIN].bit : 0;

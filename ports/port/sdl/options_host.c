@@ -12,6 +12,7 @@
 #include "sdl_front.h"
 
 #include "naomi_host.h"
+#include "stage_options.h"
 #include "rd.h"
 #include "input_sdl.h"
 #include "menu_sdl.h"
@@ -210,6 +211,16 @@ static int effects_on(void) {
     return !(v != NULL && strcmp(v, "off") == 0);
 }
 
+static void change_stages(int way) {
+    (void)way;
+    config_set("new stages in original", original_new_stages() ? "off" : "on");
+}
+
+static const char* v_stages(char* buf, size_t size) {
+    snprintf(buf, size, "%s", original_new_stages() ? "ON" : "OFF");
+    return buf;
+}
+
 static void change_effects(int way) {
     (void)way;
     config_set("stage effects", effects_on() ? "off" : "on");
@@ -245,7 +256,7 @@ static void queue(void (*fn)(int, int), int a, int b) {
     }
 }
 
-enum { C_RENDERER, C_PICTURE, C_SPRITES, C_HUD, C_FULL, C_SCALING, C_OUTPUT, C_MODE, C_VOLUME, C_EFFECTS, C_NETMODE, C_DELAY };
+enum { C_RENDERER, C_PICTURE, C_SPRITES, C_HUD, C_FULL, C_SCALING, C_OUTPUT, C_MODE, C_VOLUME, C_EFFECTS, C_STAGES, C_NETMODE, C_DELAY };
 
 #ifdef MVC2_NETPLAY
 static void change_netmode(int way);
@@ -255,7 +266,7 @@ static void change_delay(int way);
 static void do_change(int a, int way) {
     static void (*const changes[])(int) = {
         change_renderer, change_picture, change_sprites, change_hud, change_full, change_scaling,
-        change_output, change_mode, change_volume, change_effects,
+        change_output, change_mode, change_volume, change_effects, change_stages,
 #ifdef MVC2_NETPLAY
         change_netmode, change_delay,
 #endif
@@ -597,6 +608,8 @@ static const ROW video_rows[] = {
     { "HUD FILTER", v_hud, C_HUD, 0, NULL, off_gpu, "HOW THE GAUGES AND TIMER ARE DRAWN. GPU ONLY.", "ARCADE|SMOOTH|SHARP" },
     { "FULL SCREEN", v_full, C_FULL, 0, NULL, NULL, "ALT+ENTER OR F11 TOO.", "OFF|DESKTOP|EXCLUSIVE" },
     { "SCALING", v_scaling, C_SCALING, 0, NULL, NULL, "FIT THE PICTURE OR USE WHOLE PIXEL STEPS." },
+    { "USE NEW STAGES ON ORIGINAL MODE", v_stages, C_STAGES, 0, NULL, NULL,
+      "OFF KEEPS EXTRA STAGES IN ULTIMATE ONLY.", "ON|OFF" },
 };
 
 static const ROW sound_rows[] = {
@@ -650,7 +663,7 @@ enum { BIND_SHOWN = 12, ROW_FAMILY = ACTIONS, ROW_DEFAULTS, BIND_PAGE_ROWS };
 static const char* const action_labels[ACTIONS] = {
     "UP", "DOWN", "LEFT", "RIGHT", "LIGHT PUNCH", "HEAVY PUNCH", "ASSIST 1", "LIGHT KICK", "HEAVY KICK", "ASSIST 2",
     "START", "TAUNT", "CONFIRM", "BACK", "UNDO", "TOOLS", "READY", "APPLY", "COMPARE", "SAVE", "CHANGE COLOR",
-    "EDITOR BACK", "DISC DIALOG",
+    "EDITOR BACK", "DISC DIALOG", "2P (LP+HP)", "2K (LK+HK)",
 };
 
 static const char* family_text(int pl, char* buf, size_t size) {

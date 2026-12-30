@@ -111,6 +111,8 @@ rows. Back goes up one level or returns to the title from the main menu.
 
 Choose either ruleset in **Single Player**, **Versus Mode** or **Training Mode**.
 Arcade and local Versus earn [Secret Factor points](#unlock) under both rulesets.
+In **Option Mode → Video**, **Use New Stages on Original Mode** defaults to **On**. Turn it off for only MvC2 stages in Original, including random picks and Training. Ultimate keeps all extra stages. The setting is saved as `new stages in original` in `umvc2.cfg`.
+
 Arcade cycles through all available stages before repeating one, even after a continue.
 
 **MVC2 Original** uses the classic roster. **Ultimate** gives you the 56 returning
@@ -392,6 +394,8 @@ Select a keyboard or controller slot with Left or Right. Press Confirm, then pre
 the new key or button or move a stick. Release the control before using it on the
 next screen. Escape or five seconds without input cancels capture. Delete, Backspace
 or Undo clears the selected slot.
+
+Near the bottom of each player's list, **2P (LP+HP)** presses both punches together and **2K (LK+HK)** presses both kicks together. Both start unassigned. For example, bind 2P to RB and 2K to RT to keep LB and LT for assists. R3 also works. For a trigger, release it fully before pressing Confirm, then squeeze it. The shortcuts send simultaneous button presses with the standard Button Config layout.
 
 Actions on different screens can share a binding. Within the same group, assigning
 a binding to another action moves it. The six color buttons and Undo stay separate.

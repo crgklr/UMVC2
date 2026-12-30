@@ -402,7 +402,7 @@ static void host_root_draw( PLAYER_WORK *w )
 /* Each page's rows sit on a gentle arc, the middle one furthest left as on the disc's own pages: the middle row's heading at
    x, the rows' pitch, how far the first and last are pushed right, and the width of every heading's plate. */
 static const struct { Float y, pitch, x, bow, plate ; } layout[3] = {
-	{ 0, 0, 0, 0, 0 }, { 255.0f, 36.0f, 252.0f, 50.0f, 163.0f },
+	{ 0, 0, 0, 0, 0 }, { 239.0f, 34.0f, 252.0f, 50.0f, 163.0f },
 	{ 236.0f, 56.0f, 275.0f, 26.0f, 163.0f }
 } ;
 /* the rainbow of the headings, bright enough for the plates' dark grey: cyan to yellow */
@@ -610,6 +610,11 @@ static void host_rows_draw( PLAYER_WORK *w, int page )
 		{	/* a long label gets a wider plate, grown to the left so the values keep their column */
 			Float lw = strlen( host_opt_label( page, i ) ) * 17.0f, pw = lw > hw ? lw : hw ;
 
+			/* Keep long headings on screen and leave space for the ON/OFF capsule. */
+			if( pw > 360.0f ){
+				pw = 360.0f ;
+				x = MID - hw * 0.5f + 75.0f ;
+			}
 			host_heading( w, x - ( pw - hw ) * 0.5f, y, sel, off, hue_tbl[hue % 7], host_opt_label( page, i ), pw ) ;
 		}
 		if( val ) host_value( w, page, i, 0, 1.0f, x + hw * 0.5f + 9.0f, y, sel, off, val ) ;

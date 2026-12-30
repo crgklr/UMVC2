@@ -166,6 +166,15 @@
       "defaults": { "volume": "100" }
     },
     {
+      "id": "original_stages", "label": "Use new stages on Original Mode", "group": "Display",
+      "help": "Turn off to keep extra stages exclusive to Ultimate.",
+      "choices": [
+        { "label": "On", "set": { "new stages in original": "on" } },
+        { "label": "Off", "set": { "new stages in original": "off" } }
+      ],
+      "defaults": { "new stages in original": "on" }
+    },
+    {
       "id": "stage_effects", "label": "Stage effects", "group": "Sound",
       "help": "Turns off the stage's own sounds (ships, storms, crowds). Music, voices and fighters' sounds stay.",
       "choices": [
