@@ -70,7 +70,7 @@ For an extracted disc, open its folder and select the option to use it.
 - In the home menu, use **Confirm** to choose and **Back** to go up one level. Player 1 starts with Enter and Escape, player 2 with keypad Enter and keypad 0. With the default key assignments, Z/X and F/G also work.
 - Open **Option Mode → Controls → Player 1** or **Player 2** to change bindings. Choosing a family changes the displayed labels. The bindings stay in place.
 - F3 shows frame times. F10 changes scaling. F11 or Alt+Enter toggles full screen. P and Pause suspend local play. Assigning a single-key shortcut to an action gives that binding priority.
-- Escape cancels a capture or question. Outside menus it quits local play.
+- Escape cancels a capture or question. Outside menus it quits local play. With a Steam Controller connected, use **Shift+Escape** to quit so that a controller button mapped to Escape cannot close the game.
 
 The first two controllers fill the two player slots. When a controller disconnects, the other player keeps their slot. The on-screen controls follow each player's last input. If detection is ambiguous, choose **Family** on that player's page and select Xbox, PlayStation or Switch. Choose Auto to resume detection.
 

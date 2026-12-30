@@ -2430,6 +2430,11 @@ int main(int argc, char** argv) {
                     net_relaunch(NULL, NULL);   /* leaves the session for the game */
                 }
 #endif
+                if (e.type != SDL_EVENT_QUIT && !netting() && !input_escape_quits(key_shift(&e))) {
+                    host_log("exit: ignored Escape with Steam Controller connected; use Shift+Escape to quit");
+                    continue;
+                }
+                host_log("exit: %s", e.type == SDL_EVENT_QUIT ? "SDL quit event" : "Escape shortcut");
                 quit = 1;
             }
         }

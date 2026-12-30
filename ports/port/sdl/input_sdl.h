@@ -32,6 +32,7 @@ void input_init(void);
 void input_defaults(int pl, int action);
 void input_event(const SDL_Event* e);
 SDL_Gamepad* input_pad(int pl);
+int input_escape_quits(int shift);
 int input_pad_player(SDL_JoystickID id);
 void options_mask(HOST_INPUT* in);   /* options_host.c: nothing for the game while the host reads the keys */
 int input_held(int pl, const BINDING* b);

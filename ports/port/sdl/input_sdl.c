@@ -340,6 +340,22 @@ unsigned host_vote_pads(void) {
     return mask;
 }
 
+/* Steam desktop mappings can send Escape alongside a gamepad button.
+   Check live slots so unplugging the pad restores the keyboard shortcut. */
+int input_escape_quits(int shift) {
+    if (shift) return 1;
+    for (int pl = 0; pl < 2; ++pl) {
+        SDL_Gamepad* pad = pads[pl];
+        if (!pad) continue;
+#ifdef MVC2_SDL3
+        if (SDL_GetGamepadVendor(pad) == 0x28de && SDL_GetGamepadProduct(pad) == 0x1304) return 0;
+#endif
+        const char* name = SDL_GetGamepadName(pad);
+        if (name && strstr(name, "Steam Controller")) return 0;
+    }
+    return 1;
+}
+
 int input_pad_player(SDL_JoystickID id) {
     int i;
     for (i = 0; i < 2; i++) {

@@ -204,13 +204,15 @@ static int pump(int action, SDL_JoystickID id) {
     return pressed;
 }
 
-static SDL_JoystickID attach_pad(SDL_GamepadType type, const char* name) {
+static SDL_JoystickID attach_device(SDL_GamepadType type, const char* name, Uint16 vendor, Uint16 product) {
     SDL_VirtualJoystickDesc desc;
     SDL_JoystickID id;
     char guid[33], mapping[512];
     SDL_INIT_INTERFACE(&desc);
     desc.type = SDL_JOYSTICK_TYPE_GAMEPAD;
     desc.name = name;
+    desc.vendor_id = vendor;
+    desc.product_id = product;
     desc.nbuttons = SDL_GAMEPAD_BUTTON_DPAD_RIGHT + 1;
     desc.naxes = SDL_GAMEPAD_AXIS_COUNT;
     desc.button_mask = (1u << desc.nbuttons) - 1u;
@@ -225,6 +227,19 @@ static SDL_JoystickID attach_pad(SDL_GamepadType type, const char* name) {
     assert(SDL_AddGamepadMapping(mapping) >= 0);
     pump(ACT_CONFIRM, 0);
     return id;
+}
+
+static SDL_JoystickID attach_pad(SDL_GamepadType type, const char* name) {
+    return attach_device(type, name, 0, 0);
+}
+
+static void test_steam_escape(void) {
+    SDL_JoystickID id = attach_device(SDL_GAMEPAD_TYPE_STANDARD, "Test pad", 0x28de, 0x1304);
+    assert(!input_escape_quits(0));
+    assert(input_escape_quits(1));
+    assert(SDL_DetachVirtualJoystick(id));
+    pump(ACT_CONFIRM, 0);
+    assert(input_escape_quits(0));
 }
 
 static void button(SDL_Joystick* joy, int code, int down) {
@@ -398,7 +413,10 @@ static void test_controllers(void) {
 static void test_waiting_controller(void) {
     input_defaults(0, ACT_CONFIRM);  /* previous case remapped this player to right stick */
     SDL_JoystickID first = attach_pad(SDL_GAMEPAD_TYPE_PS5, "Test first");
-    SDL_JoystickID second = attach_pad(SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO, "Test second");
+    assert(input_escape_quits(0));
+    SDL_JoystickID second = attach_pad(SDL_GAMEPAD_TYPE_STANDARD, "Steam Controller");
+    assert(!input_escape_quits(0));
+    assert(input_escape_quits(1));
     SDL_JoystickID third = attach_pad(SDL_GAMEPAD_TYPE_XBOXONE, "Test third");
     assert(input_pad_player(first) == 0);
     assert(input_pad_player(second) == 1);
@@ -420,6 +438,7 @@ static void test_waiting_controller(void) {
     pump(ACT_CONFIRM, 0);
     assert(input_pad(0) == NULL && input_pad(1) == NULL);
     assert(host_vote_pads() == 0);
+    assert(input_escape_quits(0));
 }
 
 /* The color chooser and the editor share physical inputs with different verbs.
@@ -567,6 +586,7 @@ int main(void) {
     test_keyboard_conflicts();
     test_controllers();
     test_waiting_controller();
+    test_steam_escape();
     test_color_bindings();
     test_option_inputs();
     test_save_dialog();
