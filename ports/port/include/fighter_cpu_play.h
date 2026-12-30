@@ -24,6 +24,8 @@ static inline int fighter_skill(const PLAYER_WORK* p) {
 
 static inline int fighter_decision(PLAYER_WORK* p, const FighterCpu* cpu, unsigned roll) {
     PLAYER_WORK* e = p->target_w;
+    /* Round setup can request a script before the opponent is assigned. */
+    if (!e) return FC_WAIT;
     FighterSituation s = {0};
     s.distance = (int)p->em_len_x;
     s.level = fighter_skill(p);

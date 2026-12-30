@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include "player.h"
 #include "select.h"
+#include "fighter_cpu_play.h"
 #include "team_cpu.h"
 #include "team_match.h"
 #include "team_rules.h"
@@ -161,7 +162,18 @@ static int stage_draw(void) {
     return 0;
 }
 
+VS_SYS_WORK vs_sys_work;
+CPU_LEVEL_WORK cpu_level_work;
+
 int main(void) {
+    /* em_init selects a command before the other side has been installed. */
+    const FighterCpu profile = {.reach = 200};
+    pl_work[0].gauge_level = &vs_sys_work.gauge_level[0];
+    CHECK(fighter_decision(&pl_work[0], &profile, 0) == FC_WAIT);
+    pl_work[0].target_w = &pl_work[1];
+    pl_work[1].pl_stance = STANCE_AIR;
+    CHECK(fighter_decision(&pl_work[0], &profile, 0) == FC_RISE);
+
     for (int side = 0; side < 2; ++side) {
         for (unsigned i = 0; i < 64; ++i) {
             CHECK(!native_teams(side, i * 173u));

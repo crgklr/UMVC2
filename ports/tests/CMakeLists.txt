@@ -203,7 +203,7 @@ if(LINUX_X86)
 
     add_executable(test_team_score test_team_score.c ${GAME}/src/cpu_level.c)
     add_executable(test_fight_output test_fight_output.c ${PORT}/game/fight.c)
-    add_executable(test_arcade test_arcade.c ${GAME}/src/sel_cpu.c ${GAME}/src/sel_decide.c
+    add_executable(test_arcade test_arcade.c ${PORT}/game/fighter_cpu.c ${GAME}/src/sel_cpu.c ${GAME}/src/sel_decide.c
         ${GAME}/src/sel_tail.c ${PORT}/game/team_cpu.c)
     add_test(NAME L19_arcade COMMAND test_arcade)
     foreach(test IN ITEMS test_team_score test_fight_output test_arcade)
