@@ -1126,7 +1126,7 @@ void view_drawn(int* fw, int* fh) {
         return;
     }
     view_args(&res, &aa, &w, &h);
-    rd_gpu_view_size(res, aa, h, view_sprites, fw, fh);
+    rd_gpu_view_size(res, aa, h, fw, fh);
 }
 
 /* the frame drawn by OpenGL, shown nearest when at the picture's size and filtered when not */

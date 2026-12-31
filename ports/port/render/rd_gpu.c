@@ -635,17 +635,14 @@ static int make_targets(float n) {
            key_o[1] != NULL && depth_tex != NULL;
 }
 
-/* auto: a whole multiple, filtered down to the window; texel: the window's own size */
-static float view_scale(float resolution, int aa, int h, int sprites) {
-    float n = resolution > 0 ? resolution
-            : h <= 0 ? 1
-            : sprites == RD_SPRITES_TEXEL ? (float)(h * (aa < 1 ? 1 : aa)) / RD_HEIGHT
-            : (float)((h * (aa < 1 ? 1 : aa) + RD_HEIGHT - 1) / RD_HEIGHT);
+/* Auto follows the output height. Only explicit AA supersamples it. */
+static float view_scale(float resolution, int aa, int h) {
+    float n = resolution > 0 ? resolution : rd_auto_scale(h, aa);
     return n < 1 ? 1 : n > RD_GPU_MAX_SCALE ? RD_GPU_MAX_SCALE : n;
 }
 
 void rd_gpu_view(float resolution, int aa, int w, int h, int sprites) {
-    want_scale = view_scale(resolution, aa, h, sprites);
+    want_scale = view_scale(resolution, aa, h);
     want_w = w, want_h = h;
     want_sprites = sprites;
 }
@@ -664,7 +661,7 @@ static void fit_view(void) {
     int w = 0, h = 0;
     if (3 * (int)(RD_HEIGHT * n / 3 + 0.5f) != frame_h) {
         while (!make_targets(n) && n > 1) {
-            n--;
+            n = fmaxf(1, n - 1);
         }
         want_scale = scale;
     }
@@ -683,8 +680,8 @@ static void fit_view(void) {
     hud_mode = scale > 1 ? want_hud : 0;
 }
 
-void rd_gpu_view_size(float resolution, int aa, int h, int sprites, int* fw, int* fh) {
-    *fh = 3 * (int)(RD_HEIGHT * view_scale(resolution, aa, h, sprites) / 3 + 0.5f), *fw = canvas_w(*fh);
+void rd_gpu_view_size(float resolution, int aa, int h, int* fw, int* fh) {
+    *fh = 3 * (int)(RD_HEIGHT * view_scale(resolution, aa, h) / 3 + 0.5f), *fw = canvas_w(*fh);
 }
 
 void rd_gpu_frame_size(int* w, int* h) {
@@ -956,8 +953,6 @@ static int edge_owns(const RD_VTX* a, const RD_VTX* b, double sign) {
     return dx > 0 || (dx == 0 && dy > 0);
 }
 
-/* the exact edges' margin, in pixels: well over the GPU's 1/256 snapping */
-#define EDGE_MARGIN (1.0 / 32)
 /* hud arcade's: the game pixels' whose centres are in it, all of each (half a diagonal) */
 #define BLOCK_MARGIN 0.75
 #define MAX_CORNERS 10      /* a hexagon cut by the screen's 4 sides */
@@ -1951,6 +1946,7 @@ static int sort_trans(int n) {
 /* the background's 6 vertices, then each list's triangles; how many */
 static int build(float* zscale) {
     int list, i, n = 6, lattice_x, lattice_y, lattice_double;
+    const double margin = rd_edge_margin(frame_w, frame_h);
     float qmax = 0;
     int e;
     ntrec = ntverts = nsteps = nsorted = sort_failed = 0;
@@ -2140,7 +2136,7 @@ static int build(float* zscale) {
                 }
             }
             if (list == RD_TRANS && sorting) {
-                k = put_triangle(&tverts[ntverts], g, t, blocks ? BLOCK_MARGIN : EDGE_MARGIN);
+                k = put_triangle(&tverts[ntverts], g, t, blocks ? BLOCK_MARGIN + margin : margin);
                 shader_x(&tverts[ntverts], k);
                 if (k > 0) {
                     add_record(t, ntverts, k, blocks);
@@ -2148,7 +2144,7 @@ static int build(float* zscale) {
                 }
                 continue;
             }
-            k = put_triangle(&verts[n], g, t, blocks ? BLOCK_MARGIN : EDGE_MARGIN);
+            k = put_triangle(&verts[n], g, t, blocks ? BLOCK_MARGIN + margin : margin);
             shader_x(&verts[n], k);
             if (k > 0) {
                 add_batch(list, n, k, t->state);

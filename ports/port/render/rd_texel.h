@@ -5,6 +5,17 @@
 
 #include "rd_list.h"
 
+/* The rasterizer spans the rounded framebuffer width. The fragment shader
+   tests edges at pixel centres divided by the vertical scale on both axes.
+   Cover their largest horizontal displacement plus hardware snapping. */
+static inline double rd_edge_margin(int width, int height) {
+    return 1.0 / 32 + fabs((double)RD_WIDTH * height - (double)width * RD_HEIGHT) / height;
+}
+
+static inline float rd_auto_scale(int h, int aa) {
+    return h > 0 ? (float)h * (aa > 1 ? aa : 1) / RD_HEIGHT : 1;
+}
+
 enum { RD_GRID_FREE, RD_GRID_CPS2, RD_GRID_SQUARE, RD_GRID_DOUBLE };
 
 /* Once a whole texel fits an integer number of screen pixels, align its

@@ -48,5 +48,18 @@ int main(void) {
         float left = rd_square_grid_x(RD_X0 + i * y, 4.2f, 3587) * 3587 / RD_WIDTH;
         assert(fabsf(left - (449 + i * 9)) < 0.001f);
     }
+    assert(rd_auto_scale(1080, 1) == 2.25f);
+    assert(rd_auto_scale(1080, 2) == 4.5f);
+    assert(rd_auto_scale(0, 0) == 1);
+    assert(rd_edge_margin(2562, 1440) == 1.0 / 32);
+    /* Both Texel grids share this coverage test. At 1080p the rounded
+       framebuffer is half a pixel wider than the shader's canvas. */
+    for (int h = 480; h <= 5760; h += 3) {
+        double scale = h / 480.0;
+        int w = (int)round(RD_WIDTH * scale);
+        double margin = rd_edge_margin(w, h);
+        for (int x = 0; x <= RD_WIDTH; ++x)
+            assert(fabs(x * scale - x * (double)w / RD_WIDTH) + 1.0 / 256 < margin * w / RD_WIDTH);
+    }
     return 0;
 }

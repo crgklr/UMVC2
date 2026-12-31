@@ -2,6 +2,9 @@
    hyper combos, throws and the partner moves. */
 #define PL_GAUGE_ADD_OLD
 #include "player.h"
+#ifdef HOST_PORT
+#include "port_session.h"
+#endif
 #include "pl_char.h"
 #include "pl_color.h"
 #include "pl28_def.h"
@@ -1590,6 +1593,12 @@ static void strike_wall( PLAYER_WORK *pl_w )
 			pl_w->spd.y = 0.0f ;
 			pl_w->acc.x = 0.0f ;
 			pl_w->acc.y = 0.0f ;
+#ifdef HOST_PORT
+			/* A snapback with the second assist button leaves 2 in atck_level, past the
+			   side's own pair: he drops as after one with the first button, which leaves 1. */
+			if( ultimate_active() && pl_w->atck_level > 1 ) pl_w->dir = strike_dir[pl_w->disp_dir ? 3 : 1] ;
+			else
+#endif
 			if( pl_w->disp_dir ) pl_w->dir = strike_dir[pl_w->atck_level + 2] ;
 			else pl_w->dir = strike_dir[pl_w->atck_level] ;
 			pl_char_set( pl_w, Char_Special, 19 ) ;
