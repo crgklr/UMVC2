@@ -8,7 +8,7 @@ with the controller. Only the two starting positions and the meter are set, befo
 Checked on both sides, in the middle and with either fighter against the wall:
   - no jump between two displayed frames while held, at the release or in the flight;
   - a hurt pose at all times, never the guard, and no change of facing as Kyosuke lets go;
-  - the throw goes behind him with either lever, and lands near Kyosuke, in front of him, on the back;
+  - the throw follows the lever, and lands near Kyosuke, in front of him, on the back;
   - Final Symphony makes its 13 contacts and sends the opponent the way Kyosuke faces.
 --rivals all repeats both moves in the middle of the stage against the whole roster.
 """
@@ -136,7 +136,7 @@ def check(frames, move, place, side):
     landed = next((f for f in frames[release:] if f.phase == (1, DOWN)), None)
     need(landed and landed.pose == LYING, "did not land on the back", landed)
     ahead = 1 if landed.facing else -1
-    need(ahead == (-side if move in THROW else side), "Kyosuke faces the wrong way", landed)
+    need(ahead == (-side if move == "throw-back" else side), "Kyosuke faces the wrong way", landed)
     gone = (landed.him[0] - before.him[0]) * ahead
     at_wall = abs(landed.him[0]) > WALL - 1
     need(gone > 100 or at_wall and gone >= 0, f"left the wrong way, {gone:.0f}", landed)

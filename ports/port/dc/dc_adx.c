@@ -272,7 +272,7 @@ static int adx_mix(int16_t* buf, int n) {
     if (got <= 0) return 0;
     /* All custom tracks use the same trim. A failed file may hand off to
        a CvS2 disc track in the same buffer, restoring the disc's own gain. */
-    enum { CUSTOM_TRIM = 40 };  /* tenths of a decibel */
+    enum { CUSTOM_TRIM = 50 };  /* tenths of a decibel */
     int32_t gain = (int32_t)(32768.0 * pow(10.0, (player.fade - CUSTOM_TRIM) / 200.0));
     for (int i = 0; i < got; ++i) {
         if (i == local) gain = (int32_t)(32768.0 * pow(10.0, player.vol / 200.0));

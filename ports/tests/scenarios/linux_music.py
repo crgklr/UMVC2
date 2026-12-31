@@ -19,9 +19,9 @@ from linux_setup import STAGES
 ARCADE = ("250:start,400:start,520:b4,800:b4," +
           ",".join(f"{i}:b1" for i in range(1160, 2170, 40)))
 
-# A 5000-unit tone at -4 dB, with the existing allowance for encoding,
-# resampling and concurrent effects scaled to the new level.
-MUSIC_MIN, MUSIC_MAX = 2740, 3340
+# A 5000-unit tone peaks at 2812 after the -5 dB trim. Allow for encoding,
+# resampling and simultaneous effects, which keep their own level.
+MUSIC_MIN, MUSIC_MAX = 2440, 3080
 
 
 def library(root):
@@ -78,7 +78,7 @@ def check_peaks(disc, folder):
         samples = array("h", wav.readframes(8 * 44100))
     assert len(samples) == 16 * 44100
     clipped = samples.count(32767) + samples.count(-32768)
-    # Music alone peaks around 20674 after the trim. Require a louder mixed
+    # Music alone peaks around 18425 after the trim. Require a louder mixed
     # peak while retaining the check for clipping at either rail.
     peak = max(max(samples), -min(samples))
     assert peak > 30000 and clipped < 20, (peak, clipped)
@@ -270,7 +270,7 @@ def test(args, root):
     play(logo, disc, "250:start", 900, MVC2_WAV="game.wav")
     for frame in (200, 300, 400, 600, 850):
         check(logo, frame, None)
-    # The opening and title share the -4 dB level. The title holds that level
+    # The opening and title share the -5 dB level. The title holds that level
     # through the name, then fades over six seconds.
     cue = 2296
     opening = amplitude(attract, 750, 19)

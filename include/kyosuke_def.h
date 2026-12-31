@@ -61,6 +61,7 @@ typedef struct KYO_LOCAL_W {
 	Float	lift, gravity;	/* current arc of the captured fighter */
 	Sint32	timer;
 	Uint8	steer;	/* ticks left to turn a normal throw */
+	Uint8	throw_right;	/* chosen release side, independent of the opening grip */
 } KYO_LOCAL_W;
 #define	KY_LW( w )	( ( KYO_LOCAL_W * )( w )->tlocal )
 #define KY_FINISH_FAR	1

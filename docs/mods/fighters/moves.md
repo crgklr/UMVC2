@@ -128,9 +128,9 @@ The lever picks the side the rival is sent to, for the normal throws of all four
 (`include/fighter_throw.h`). The host reads it once, at the press. The additions also read it
 through the freeze and six more ticks, so forward and then back at once turns the throw.
 Yun's kick throw carries the rival across, so forward starts it with his back to the rival.
-Kyosuke's shoulder throw is the exception: it reads no lever and always lands behind him,
-because turned forward the target has to slide round to his back. The CPU keeps each throw's
-usual side.
+Kyosuke faces the rival at contact and stores the release direction separately. After hit stop,
+both fighters pivot around their midpoint to place the rival behind his shoulder or in front
+of his kick. The CPU keeps each throw's usual side.
 `linux_fighter_throws.py` checks every throw on both sides and at the edges.
 
 When a disc fighter throws an addition, `fighter_grip` resolves positions from that thrower's size-indexed data and retains a matching pose and orientation. The legacy pair of disc fighters continues to use its existing row.

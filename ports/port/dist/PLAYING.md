@@ -219,8 +219,8 @@ If setup asks for disc 2 again, use the complete Japanese disc. Local matches ca
 voice banks even when all four additions share a fight.
 
 The normal throws of all four (forward or back + heavy punch or heavy kick) send the rival to the
-side you hold. Pressing back right after the throw starts still switches sides. The one exception is
-Kyosuke's heavy punch throw on the ground, which always goes behind him.
+side you hold. Pressing back right after the throw starts still switches sides. This also works
+with Kyosuke's heavy punch shoulder throw and his airborne heavy kick throw.
 
 ### Maki Genryusai
 
@@ -765,7 +765,7 @@ Other replacements loop until the scene changes. Skipping the credits also stops
 Demo fights use the same stage replacements when demo sound is on.
 The logo, voices and sound effects keep their original audio.
 
-All custom music plays 4 dB below the file's level, including menus, stages and demo fights.
+All custom music plays 5 dB below the file's level, including menus, stages and demo fights.
 The game keeps its volume control and fades. If the music and effects together would clip,
 the mixer briefly limits those peaks. Your files stay unchanged.
 

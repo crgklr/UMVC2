@@ -219,7 +219,7 @@ directly from [the loader](../ports/port/snd/stage_music.c).
 
 ### File lookup and playback
 
-- All custom music uses a fixed −4 dB adjustment, including game screens, stages and demo fights.
+- All custom music uses a fixed −5 dB adjustment, including game screens, stages and demo fights.
   The master volume, fades and demo sound settings still apply. The mixer limits peaks
   if voices or effects would overload the output with a replacement playing.
 - The worker scans both folders once on startup. Subdirectories are ignored.

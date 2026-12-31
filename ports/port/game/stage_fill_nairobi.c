@@ -655,6 +655,11 @@ static float turn(float w, float lo, float hi) {
     return lo + (hi - lo) * (((int)k & 1) ? 1.0f - t : t);
 }
 
+/* Keep the full sampling grid for the road, lighting and feathering. Draw
+   every other line in both directions. The grid changes spacing in even
+   runs, so every texture turn and both ends of each run stay on a vertex.
+   The opaque surface and its veil must use the same diagonal and spacing. */
+#define STRIDE 2
 #define RUN 40    /* cells in one strip */
 
 /* what a part of the field is drawn in: the far dunes' smooth sand, the rippled sand in its place, or the rippled sand
@@ -802,14 +807,14 @@ static void dune_triangle(int* obj, int kind, DUNE_V a, DUNE_V b, DUNE_V c) {
 
 /* a cell's two triangles, as the field's strips cut it */
 static void dune_cell(int* obj, int kind, int i, int j) {
-    dune_triangle(obj, kind, corner(i, j), corner(i, j + 1), corner(i + 1, j));
-    dune_triangle(obj, kind, corner(i, j + 1), corner(i + 1, j), corner(i + 1, j + 1));
+    dune_triangle(obj, kind, corner(i, j), corner(i, j + STRIDE), corner(i + STRIDE, j));
+    dune_triangle(obj, kind, corner(i, j + STRIDE), corner(i + STRIDE, j), corner(i + STRIDE, j + STRIDE));
 }
 
 /* rippled alone where all its corners are fully so, veiled where any is at all */
 static int cell_kind(int i, int j) {
-    float lo = fminf(fminf(veil[j][i], veil[j][i + 1]), fminf(veil[j + 1][i], veil[j + 1][i + 1]));
-    float hi = fmaxf(fmaxf(veil[j][i], veil[j][i + 1]), fmaxf(veil[j + 1][i], veil[j + 1][i + 1]));
+    float lo = fminf(fminf(veil[j][i], veil[j][i + STRIDE]), fminf(veil[j + STRIDE][i], veil[j + STRIDE][i + STRIDE]));
+    float hi = fmaxf(fmaxf(veil[j][i], veil[j][i + STRIDE]), fmaxf(veil[j + STRIDE][i], veil[j + STRIDE][i + STRIDE]));
     return lo > 0.995f ? RIPPLES : hi > 0.004f ? VEIL : SMOOTH;
 }
 
@@ -824,31 +829,31 @@ static void field(int* obj) {
         }
         return;
     }
-    for (j = 0; j < NZ - 1; j++) {
+    for (j = 0; j < NZ - 1; j += STRIDE) {
         for (i = 0; i < NX - 1; i = end) {
             int n = 0;
-            end = i + 1;
+            end = i + STRIDE;
             if (cell_kind(i, j) == RIPPLES) {
                 dune_cell(obj, RIPPLES, i, j);
                 continue;
             }
-            while (end < NX - 1 && end < i + RUN && cell_kind(end, j) != RIPPLES) {
-                end++;
+            while (end < NX - 1 && end < i + RUN * STRIDE && cell_kind(end, j) != RIPPLES) {
+                end += STRIDE;
             }
-            for (k = i; k <= end; k++) {
+            for (k = i; k <= end; k += STRIDE) {
                 int r;
                 for (r = 0; r < 2; r++, n++) {
                     v[n].x = gx[k];
-                    v[n].y = gh[j + r][k];
-                    v[n].z = gz[j + r];
+                    v[n].y = gh[j + r * STRIDE][k];
+                    v[n].z = gz[j + r * STRIDE];
                     /* the smooth sand of the far dunes' texture (group 0's) */
                     v[n].u = turn(gx[k], 0.28f, 0.66f);
-                    v[n].v = turn(gz[j + r], 0.22f, 0.52f);
-                    v[n].argb = gc[j + r][k];
+                    v[n].v = turn(gz[j + r * STRIDE], 0.22f, 0.52f);
+                    v[n].argb = gc[j + r * STRIDE][k];
                 }
             }
             field_part(obj, SMOOTH, v, n);
-            for (k = i; k < end; k++) {
+            for (k = i; k < end; k += STRIDE) {
                 if (cell_kind(k, j) == VEIL) {
                     dune_cell(obj, VEIL, k, j);
                 }

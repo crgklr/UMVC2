@@ -195,8 +195,8 @@ static void test_targets(ADXT adxt) {
     sound_enabled = 1;
 }
 
-/* 12000 scaled by the truncated Q15 gain 20675 (-4 dB). */
-enum { MIX_FRAMES = 4, MUTE_GAIN = -959, LOCAL_LEVEL = 7571 };
+/* 12000 scaled by the truncated Q15 gain 18426 (-5 dB). */
+enum { MIX_FRAMES = 4, MUTE_GAIN = -959, LOCAL_LEVEL = 6747 };
 
 static void mix(int16_t pcm[MIX_FRAMES * 2]) {
     memset(pcm, 0, MIX_FRAMES * 2 * sizeof *pcm);
@@ -248,8 +248,8 @@ static void test_levels(ADXT adxt) {
     CHECK(pcm[0] == LOCAL_LEVEL && pcm[1] == -LOCAL_LEVEL - 1 && pcm[4] == 5359 && pcm[5] == -5360);
     host_music_volume(adxt, -270, -200);
     mix(pcm);
-    /* Local -4 dB plus the -20 dB fade (Q15 2067); the disc tail uses -27 dB (Q15 1463). */
-    CHECK(pcm[0] == 756 && pcm[1] == -757 && pcm[4] == 535 && pcm[5] == -536);
+    /* Local -5 dB plus the -20 dB fade (Q15 1842); the disc tail uses -27 dB (Q15 1463). */
+    CHECK(pcm[0] == 674 && pcm[1] == -675 && pcm[4] == 535 && pcm[5] == -536);
     stage_kind = disc_tail = expected = available = 0;
     ADXT_Stop(adxt);
     ADXT_SetOutVol(adxt, 0);
@@ -273,7 +273,7 @@ static void test_title_fade(ADXT adxt) {
     CHECK(announcements == 1 && pcm[0] == LOCAL_LEVEL && pcm[1] == -LOCAL_LEVEL - 1);
     title_position = TITLE_NAME + TITLE_FADE / 2;
     mix(pcm);
-    CHECK(pcm[0] == 3785 && pcm[1] == -3786); /* Q15 10337 at the midpoint */
+    CHECK(pcm[0] == 3373 && pcm[1] == -3374); /* Q15 9213 at the midpoint */
     title_position = TITLE_NAME + TITLE_FADE;
     mix(pcm);
     CHECK(pcm[0] == 0 && pcm[1] == 0);

@@ -1190,6 +1190,41 @@ static void held_pose_set( PLAYER_WORK *em, int pose )
 	em->catch_grip_old = pose ;
 }
 
+/* The first grips are at waist height. Reach towards the actual victim,
+   then pivot around the pair's centre after hit stop. A change of lever
+   must not mirror an occupied grip across Kyosuke in a single tick. */
+static void throw_pivot( PLAYER_WORK *w, PLAYER_WORK *em, int shoulder, int grip )
+{
+	int right = KY_LW( w )->throw_right ;
+	int side = right ^ shoulder ;	/* the shoulder lift starts behind him */
+	const CATCH_POS *kick = &( *w->catch_pos_tbl )[grip] ;
+	int pose = shoulder ? shoulder_path[grip].pose : POSE_CAUGHT + kick->no ;
+	Float span = DOT_X( shoulder ? shoulder_path[grip].x : -kick->x ) ;
+	Float step = ( ( side ? span : -span ) - ( em->pos.x - w->pos.x ) ) * 0.5f ;
+
+	if( !w->hit_stop ){
+		if( step > DOT_X( 12 ) ) step = DOT_X( 12 ) ;
+		if( step < -DOT_X( 12 ) ) step = -DOT_X( 12 ) ;
+		w->pos.x -= step ;
+		em->pos.x += step ;
+		pl_wall_ck( w ) ;
+		pl_wall_ck( em ) ;
+	}
+	/* Keep the reach facing the point of contact until the shoulder turns. */
+	if( !shoulder ) w->disp_dir = w->pl_dir = em->pos.x > w->pos.x ;
+	else if( grip >= 2 ) w->disp_dir = w->pl_dir = right ;
+	em->disp_dir = em->pos.x < w->pos.x ;
+	if( w->pl_stance == STANCE_AIR ){
+		Float dy = w->pos.y - em->pos.y ;
+		if( dy > DOT_Y( 10 ) ) dy = DOT_Y( 10 ) ;
+		if( dy < -DOT_Y( 10 ) ) dy = -DOT_Y( 10 ) ;
+		if( !w->hit_stop ) em->pos.y += dy ;
+	} else em->pos.y = em->ground_y ;
+	em->rot[2] = w->rot[2] ;
+	if( em->catch_grip_old != pose ) held_pose_set( em, pose ) ;
+	pl_rot_ofs_set( em ) ;
+}
+
 /* A picture of his lasts several steps. The target covers the way to its grip
    during them. At the edge of the screen he gives up the room instead. */
 static void shoulder_hold( PLAYER_WORK *w, PLAYER_WORK *em )
@@ -1201,11 +1236,6 @@ static void shoulder_hold( PLAYER_WORK *w, PLAYER_WORK *em )
 	if( no > 11 ) no = 11 ;
 	em->disp_dir = w->disp_dir ^ shoulder_path[no].turn ;
 	em->rot[2] = w->rot[2] ;
-	if( w->prio < em->prio ){
-		Sint8 prio = em->prio ;
-		em->prio = w->prio ;
-		w->prio = prio ;
-	}
 	if( em->catch_grip_old != shoulder_path[no].pose ) held_pose_set( em, shoulder_path[no].pose ) ;
 	pl_rot_ofs_set( em ) ;
 	if( w->hit_stop ) return ;
@@ -1246,13 +1276,22 @@ void kyosuke_hold( PLAYER_WORK *em )
 	Float t ;
 
 	if( !w ) return ;
-	if( w->act_st == N_CATCH && ( w->catch_no & CATCH_NO_MASK ) == KY_SHOULDER ){
-		shoulder_hold( w, em ) ;
+	if( w->act_st == N_CATCH ){
+		int shoulder = ( w->catch_no & CATCH_NO_MASK ) == KY_SHOULDER ;
+		int grip = w->cg_rival & 15 ;
+
+		/* Keep the same layering through the pivot and the lift. */
+		if( shoulder ? w->prio < em->prio : w->prio > em->prio ){
+			Sint8 prio = em->prio ;
+			em->prio = w->prio ;
+			w->prio = prio ;
+		}
+		if( grip <= ( shoulder ? 4 : 2 ) ) throw_pivot( w, em, shoulder, grip ) ;
+		else if( shoulder ) shoulder_hold( w, em ) ;
+		else catch_pos_set( w, em ) ;
 		return ;
 	}
 	if( w->pl_sp_type != KY_SP_GRAB || w->routine_1 != PL_NORM || w->act_st != N_SUPER ){
-		/* The converted grip already accounts for the turn. Keep the
-		   grounded thrower planted while the target crosses his back. */
 		catch_pos_set( w, em ) ;
 		return ;
 	}
@@ -1600,17 +1639,12 @@ static void ky_throw_start( PLAYER_WORK *w, PLAYER_WORK *victim )
 {
 	VEC3 ofs = { 0 } ;
 	int no = w->catch_no & CATCH_NO_MASK ;
+	KYO_LOCAL_W *lw = KY_LW( w ) ;
 
-	/* The lever picks the side, except over the shoulder: that throw starts with
-	   the target at his back and always sends it behind him. */
-	w->pl_dir = victim->pos.x > w->pos.x ;
-	if( no == KY_SHOULDER ){
-		w->pl_dir ^= 1 ;
-		KY_LW( w )->steer = 0 ;
-	} else w->pl_dir = fighter_throw_begin( w, &KY_LW( w )->steer, w->pl_dir ) ;
-	w->disp_dir = w->pl_dir ;
+	w->disp_dir = w->pl_dir = victim->pos.x > w->pos.x ;
+	lw->throw_right = fighter_throw_begin( w, &lw->steer, w->pl_dir ^ ( no == KY_SHOULDER ) ) ;
 	scr_excep_set( w, 5, 5 ) ;
-	ofs.x = DOT_X( no == KY_SHOULDER ? -40.0f : 40.0f ) ;
+	ofs.x = DOT_X( 40.0f ) ;
 	ofs.y = DOT_Y( 62.0f ) ;
 	nage_hit_set( w, &ofs ) ;
 	w->hit_stop = 8 ;
@@ -1629,6 +1663,7 @@ static void ky_throw( PLAYER_WORK *w )
 	   same source stream are the follow-through and the return to idle. */
 	if( !w->routine_2 && ( w->cg_type || ended ) ){
 		w->routine_2 = 1 ;
+		w->pl_dir = w->disp_dir = KY_LW( w )->throw_right ;
 		scr_excep_set( w, 0, 0 ) ;
 		if( victim && victim->catch_w == w && victim->routine_1 == PL_CAUGHT && !victim->catch_type ){
 			victim->dm_hit_w = w ;
@@ -1665,7 +1700,7 @@ static void ky_tick( PLAYER_WORK *w )
 	PLAYER_WORK *victim ;
 	int right ;
 
-	if( fighter_throw_turn( w, &KY_LW( w )->steer, &right ) ) w->pl_dir = w->disp_dir = right ;
+	if( fighter_throw_turn( w, &KY_LW( w )->steer, &right ) ) KY_LW( w )->throw_right = right ;
 	if( w->routine_1 != PL_NORM ) return ;
 	/* A buffered chain can start the next normal before sjump_move runs.
 	   Apply the engine's one-time slowdown before that link resets hit_flag. */

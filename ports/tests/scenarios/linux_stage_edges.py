@@ -54,6 +54,8 @@ def capture(install, disc, folder, stage, *, route=None, gpu=False, **options):
         positions, shots = "1960:-105:105,2250:-1270:-1090,2650:1090:1270", SWEEP
         if CVS2[stage - CVS2_START] == "NAIROBI":
             positions += ",3020:-105:105"
+            keys += ",3000:b6"  # call a reserve as the camera returns to centre
+            options["MVC2_RDPEAK"] = "1"
             keys += jump_together(3250) + jump_together(3555)
             shots = (*SWEEP, *RALLY)
         elif CVS2[stage - CVS2_START] == "BARENTSBURG":
@@ -151,6 +153,10 @@ def check_new_york(scene, without_sky):
 
 
 def check_nairobi(scene):
+    # Deterministic submission cost across machines, including the assist.
+    peaks = re.findall(r"rdpeak tris (\d+)", (scene / "review.log").read_text())
+    assert peaks and int(peaks[-1]) < 16384, f"Nairobi peak triangle count: {peaks[-1:]}"
+
     # Follow the foot of the right dune on the approach and at the wall.
     # A hard change of sand texture darkened a whole row in a single step.
     for frame, x in ((2775, 325), (2800, 298)):

@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """The normal throws of Kyosuke, Yun, Maki and Vega go to the side of the lever: forward, back,
-and forward turned back at once. A lever that comes back later changes nothing. Kyosuke's
-shoulder throw always goes behind him."""
+and forward turned back at once. A lever that comes back later changes nothing."""
 import argparse
 import os
 import tempfile
@@ -17,7 +16,6 @@ KINDS = ("ground-p", "ground-k", "air-p", "air-k")
 LEVERS = ("forward", "back", "turn", "late")
 # Kyosuke has one throw in the air, with heavy kick, and not close to the floor.
 ONLY_KICK = "kyosuke", "air-p"
-BEHIND = "kyosuke", "ground-p"
 STEP, END = 2, 300
 
 
@@ -60,7 +58,8 @@ def exercise(game, data, symbols, case):
     address, size = symbols["pl_work"]
     changes = [f"{address + size // 6 * who + 0x34:x}:4:f{x * sign}@{start + t}"
                for t in range(-300, 45, 10) for who, x in ((side, near), (foe, far))]
-    marks = range(50, END, STEP)
+    step = 1 if fighter == "kyosuke" else STEP
+    marks = range(50, END, step)
     settings = dict(MVC2_DATA=str(data), RECOMPLAUNCHER_DATA="", MVC2_STAGE="102", MVC2_UNLOCK="1",
                     MVC2_STATE_RAM="0c000000-0c000010", MVC2_POKE=",".join(changes))
     with tempfile.TemporaryDirectory(prefix="throw-") as temp:
@@ -75,10 +74,27 @@ def exercise(game, data, symbols, case):
     if not held:
         fail("never held the rival")
     grab = held[0]
-    if len(held) != (held[-1] - grab) // STEP + 1:
+    if len(held) != (held[-1] - grab) // step + 1:
         fail("held the rival twice")
+    if fighter == "kyosuke":
+        # Include contact and the whole steering window. Mirroring a live
+        # grip used to move the victim 156 units in a single displayed frame.
+        previous = works[grab - 1][side][0x130]  # disp_dir
+        turns = 0
+        for t in held:
+            if works[t][foe][0x1F6]:  # catch_type: already in flight
+                break
+            facing = works[t][side][0x130]
+            turns += facing != previous
+            previous = facing
+            for who in (side, foe):
+                dx = position(works[t][who])[0] - position(works[t - 1][who])[0]
+                if abs(dx) > 46:  # two simulation steps on Turbo
+                    fail(f"fighter {who + 1} jumped {dx:.0f} at {t}")
+        if turns > 1:
+            fail(f"turned {turns} times during one grip")
     apart = (position(works[END - STEP][foe])[0] - position(works[END - STEP][side])[0]) * sign
-    wanted = -1 if lever in ("back", "turn") or (fighter, kind) == BEHIND else 1
+    wanted = -1 if lever in ("back", "turn") else 1
     life = number(works[END - STEP][foe], HEALTH)
     print(f"{name}: held at {grab}, {apart:.0f} apart at the end, life {life}", flush=True)
     if apart * wanted < 60:
