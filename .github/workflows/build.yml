@@ -37,12 +37,12 @@ jobs:
           VERSION: ${{ inputs.release_version }}
         run: |
           if ($env:VERSION -notmatch '^\d+\.\d+\.\d+$') { throw 'Expected a plain version number.' }
-          gh release download "$env:VERSION" --repo "$env:GITHUB_REPOSITORY" --pattern "umvc2-windows-$env:VERSION.zip*" --dir dist
+          gh release download "$env:VERSION" --repo "$env:GITHUB_REPOSITORY" --pattern "umvc2-windows-${env:VERSION}-i686.zip*" --dir dist
       - name: Check the archive, executable metadata and disc setup
         shell: pwsh
         env:
           VERSION: ${{ inputs.release_version }}
-        run: ./ports/tools/windows/verify.ps1 -Version $env:VERSION -Archive "dist/umvc2-windows-$env:VERSION.zip"
+        run: ./ports/tools/windows/verify.ps1 -Version $env:VERSION -Archive "dist/umvc2-windows-${env:VERSION}-i686.zip"
 
   pc:
     name: Windows
