@@ -391,6 +391,17 @@ static uint32_t argb_of(const float c[3], const float of[3]) {
    colour is the same everywhere, so it meets the plain land without a line. */
 static const float sward[3] = { 121, 176, 71 };
 
+NL_STAGE_STORAGE(meadow, "KINDERDIJK", 416, 640);
+
+/* Keep both edges of each cell and the strip winding. Short runs let
+   the sphere test reject the ends of the meadow outside the camera. */
+static void land_strip(int* obj, int grp, const NL_PV* m, int mode) {
+    for (int c = 0; c < COLS - 1; c += 8) {
+        int cells = COLS - 1 - c < 8 ? COLS - 1 - c : 8;
+        nlStageMesh(&meadow, obj, grp, m + 2 * c, 2 * (cells + 1), NULL, 0, mode);
+    }
+}
+
 static void land_draw(int* obj) {
     static const float white[3] = { 255, 255, 255 };
     NL_PV m[2 * COLS];
@@ -403,7 +414,7 @@ static void land_draw(int* obj) {
                                         argb_of(n->c, sward) };
             }
         }
-        nlObjPutMesh(obj, 2, m, 2 * COLS, NULL, 0, NL_UV_MIRROR | NL_MESH_VTXCOL, NULL);
+        land_strip(obj, 2, m, NL_UV_MIRROR | NL_MESH_VTXCOL);
     }
     for (r = 0; r + 1 < LAND_ROWS; r++) {
         for (c = 0; c < COLS; c++) {
@@ -414,7 +425,7 @@ static void land_draw(int* obj) {
                                         argb_of(n->c, white) };
             }
         }
-        nlObjPutMesh(obj, 0, m, 2 * COLS, NULL, 0, NL_UV_CLAMP | NL_MESH_VTXCOL, NULL);
+        land_strip(obj, 0, m, NL_UV_CLAMP | NL_MESH_VTXCOL);
     }
 }
 
@@ -428,7 +439,7 @@ static void land_apron(int* obj) {
         m[2 * c] = (NL_PV){ col_x(c), n->y - 420.0f, near_z[0], col_x(c) / 640.0f, 0.99f, argb_of(shade, sward) };
         m[2 * c + 1] = (NL_PV){ col_x(c), n->y, near_z[0], col_x(c) / 640.0f, 0.76f, argb_of(n->c, sward) };
     }
-    nlObjPutMesh(obj, 2, m, 2 * COLS, NULL, 0, NL_UV_MIRROR | NL_MESH_VTXCOL, NULL);
+    land_strip(obj, 2, m, NL_UV_MIRROR | NL_MESH_VTXCOL);
 }
 
 /* A copy of a ground group (one of more). Lighten the far bank where its original shadow
@@ -485,7 +496,7 @@ static void hill_on(int* obj, const HILL* h) {
                                         argb_of(c, white) };
             }
         }
-        nlObjPutMesh(obj, 0, m, 2 * HILL_COLS, NULL, 0, NL_UV_CLAMP | NL_MESH_VTXCOL, NULL);
+        nlStageMesh(&meadow, obj, 0, m, 2 * HILL_COLS, NULL, 0, NL_UV_CLAMP | NL_MESH_VTXCOL);
     }
 }
 
@@ -543,7 +554,7 @@ static void far_card(int* obj) {
         m[2 * c + 1] = (NL_PV){ x, RIDGE_LOW + (RIDGE_HIGH - RIDGE_LOW) * rise, FAR_CARD_Z, u, a->v + (b->v - a->v) * t,
                                 argb_mix(a->argb_top, b->argb_top, t) };
     }
-    nlObjPutMesh(obj, 0, m, 2 * RIDGE_COLS, NULL, 0, NL_UV_CLAMP | NL_MESH_VTXCOL, NULL);
+    nlStageMesh(&meadow, obj, 0, m, 2 * RIDGE_COLS, NULL, 0, NL_UV_CLAMP | NL_MESH_VTXCOL);
 }
 
 /* ---- bushes and trees ------------------------------------------------------------------------------------------------
@@ -686,6 +697,19 @@ static void move(int i, float pos[3], float uv[2], uint32_t* argb, void* user) {
 
 static MOVE tree[2];
 
+static void terrain(int* obj) {
+    int k;
+    land_draw(obj);
+    land_apron(obj);
+    hill_on(obj, &hills[0]);
+    hill_on(obj, &hills[1]);
+    far_card(obj);
+    for (k = 0; k < foliage_count; k++) {
+        nlStageMesh(&meadow, obj, foliage[k].group, foliage[k].low, 2 * BUSH_COLS, NULL, 0, NL_UV_CLAMP | NL_MESH_VTXCOL);
+        nlStageMesh(&meadow, obj, foliage[k].group, foliage[k].high, 2 * BUSH_COLS, NULL, 0, NL_UV_CLAMP | NL_MESH_VTXCOL);
+    }
+}
+
 /* Read once in a run: the disc's model is the same file every time. Ahead of the first fight (stage_mods.c), as it takes
    longer than a frame. */
 static void land_make(const int* obj) {
@@ -704,6 +728,7 @@ static void land_make(const int* obj) {
         land_at(tree_x[k] + tree[k].dx, tree_z[k], 30.0f, 30.0f, &is);
         tree[k].dy = is.y - was.y - (k == 1 ? 7.0f : 0.0f);  /* sink the exposed end of the small trunk */
     }
+    nlObjPutTerrain(NULL, &meadow, terrain);
     land_made = 1;
 }
 
@@ -717,15 +742,7 @@ static void kinderdijk(int* obj) {
     for (k = 0; k < MORE; k++) {
         nlObjPutGroupFn(obj, more[k].grp, NULL, more_ground, &k);
     }
-    land_draw(obj);
-    land_apron(obj);
-    hill_on(obj, &hills[0]);
-    hill_on(obj, &hills[1]);
-    far_card(obj);
-    for (k = 0; k < foliage_count; k++) {
-        nlObjPutMesh(obj, foliage[k].group, foliage[k].low, 2 * BUSH_COLS, NULL, 0, NL_UV_CLAMP | NL_MESH_VTXCOL, NULL);
-        nlObjPutMesh(obj, foliage[k].group, foliage[k].high, 2 * BUSH_COLS, NULL, 0, NL_UV_CLAMP | NL_MESH_VTXCOL, NULL);
-    }
+    nlObjPutTerrain(obj, &meadow, terrain);
     /* Second tower. Apply precisely the same pivot and scale as the first one. */
     {
         const float dx = STAGE_KIN_MILL_SHIFT;

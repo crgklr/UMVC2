@@ -21,9 +21,6 @@
 #include <string.h>
 
 #include "stage_fill_cvs2.h"
-#ifdef MVC2_STAGE_DEBUG
-#include "naomi_host.h"
-#endif
 
 #define NAIROBI 34
 
@@ -686,24 +683,13 @@ static int dn[2];
 
 /* Bake directly into the renderer's format on the land thread. Keep the
    uncached draw for a field that exceeds either storage limit. */
-static uint32_t field_words[256 * 1024] __attribute__((aligned(8)));
-static NL_STAGE_MATERIAL materials[1024];
-static NL_STAGE_BATCH terrain_batch = {
-    field_words, sizeof field_words / sizeof field_words[0], 0,
-    materials, sizeof materials / sizeof materials[0], 0
-};
+NL_STAGE_STORAGE(terrain_batch, "NAIROBI", 1024, 1024);
 
 static void field_part(int* obj, int kind, const NL_PV* v, int n) {
     int rippled = kind != SMOOTH;
     int mode = NL_UV_CLAMP | NL_MESH_VTXCOL;
     if (kind == VEIL) mode |= NL_MESH_ALPHA;
-    if (obj == NULL) {
-        if (terrain_batch.count >= 0 && !nlStageBatchAdd(&terrain_batch, rippled, v, n, rippled, mode)) {
-            terrain_batch.count = -1;
-        }
-        return;
-    }
-    nlObjPutMesh(obj, rippled, v, n, rippled ? dt : NULL, rippled ? n / 3 : 0, mode, NULL);
+    nlStageMesh(&terrain_batch, obj, rippled, v, n, rippled ? dt : NULL, rippled ? n / 3 : 0, mode);
 }
 
 static void dune_flush(int* obj, int kind) {
@@ -813,17 +799,6 @@ static int cell_kind(int i, int j) {
 static void field(int* obj) {
     NL_PV v[2 * (RUN + 1)];
     int i, j, k, end;
-    if (terrain_batch.count > 0) {
-#ifdef MVC2_STAGE_DEBUG
-        static int logged;
-        if (!logged) {
-            host_log("nairobi field: %d baked parts, %d words", terrain_batch.count, terrain_batch.used);
-            logged = 1;
-        }
-#endif
-        nlObjPutBatch(obj, &terrain_batch);
-        return;
-    }
     for (j = 0; j < NZ - 1; j += STRIDE) {
         for (i = 0; i < NX - 1; i = end) {
             int n = 0;
@@ -881,7 +856,7 @@ static void make(int* obj, const uint32_t* file) {
         return;
     }
     build(obj, file);
-    field(NULL);
+    nlObjPutTerrain(NULL, &terrain_batch, field);
     built = 1;
 }
 
@@ -917,7 +892,7 @@ static void nairobi_draw(int stage, int list, int ord, int* obj) {
         return;
     }
     make(obj, (const uint32_t*)host_stage_models());    /* made already, ahead of the fight */
-    field(obj);
+    nlObjPutTerrain(obj, &terrain_batch, field);
     nlObjPutGroupFn(obj, 1, NULL, apron, NULL);
     nlObjPutGroupFn(obj, 3, NULL, apron, NULL);
     nlObjPutGroupFn(obj, 4, NULL, apron, NULL);

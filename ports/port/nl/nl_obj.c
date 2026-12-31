@@ -1769,22 +1769,50 @@ void nlObjPutMesh(int* obj, int grp, const NL_PV* v, int nv, const uint16_t* tri
 
 /* One group per patch for the ordinary sphere test, one model transform for
    the entire landscape. Never retain or read a live texture on the worker. */
-int nlStageBatchAdd(NL_STAGE_BATCH* batch, int grp, const NL_PV* v, int nv, int triangles, int mode) {
+void nlStageMesh(NL_STAGE_BATCH* batch, int* obj, int grp, const NL_PV* v, int nv, const uint16_t* tri, int ntri, int mode) {
+    if (obj != NULL) {
+        nlObjPutMesh(obj, grp, v, nv, tri, ntri, mode, NULL);
+        return;
+    }
+    if (batch->count < 0) return;
+    if (nv < 3 || nv > NL_MESH_VTX || (tri && (ntri < 1 || ntri > NL_MESH_TRI)) ||
+        (mode >= 0 && (mode & NL_MESH_PLANAR)) || batch->count >= batch->limit) {
+        batch->count = -1;
+        return;
+    }
+    int count = tri ? ntri * 3 : nv;
     int start = batch->used ? batch->used : 24 / 4;
-    int end;
-    if (nv < 3 || nv > NL_MESH_VTX || (triangles && nv % 3) || batch->count >= batch->limit) return 0;
-    end = start + (80 + 8 + 32 * nv) / 4;
-    if (end + 2 > batch->capacity) return 0;
+    int end = start + (80 + 8 + 32 * count) / 4;
+    if (end + 2 > batch->capacity) {
+        batch->count = -1;
+        return;
+    }
+    for (int i = 0; tri && i < count; ++i) {
+        if (tri[i] >= nv) {
+            batch->count = -1;
+            return;
+        }
+    }
     uint8_t* g = (uint8_t*)(batch->words + start);
     memset(g, 0, (end - start + 2) * 4);    /* also terminate the model */
-    mesh_geometry(g, v, nv, NULL, nv, 0, triangles);
-    batch->materials[batch->count++] = (NL_STAGE_MATERIAL){ grp, mode | NL_MESH_VTXCOL };
+    mesh_geometry(g, v, nv, tri, count, 0, tri != NULL);
+    batch->materials[batch->count++] = (NL_STAGE_MATERIAL){ grp, mode };
     batch->used = end;
-    return 1;
 }
 
-void nlObjPutBatch(int* obj, const NL_STAGE_BATCH* batch) {
-    if (obj == NULL || (obj[0] != 0 && obj[0] != 1) || rd_discard || batch->count <= 0) return;
+void nlObjPutTerrain(int* obj, NL_STAGE_BATCH* batch, void (*make)(int*)) {
+    if (batch->count == 0) make(NULL);
+    if (obj == NULL || (obj[0] != 0 && obj[0] != 1) || rd_discard) return;
+    if (batch->count <= 0) {
+        make(obj);
+        return;
+    }
+#ifdef MVC2_STAGE_DEBUG
+    if (!batch->logged) {
+        host_log("%s terrain: %d baked parts, %d words", batch->name, batch->count, batch->used);
+        batch->logged = 1;
+    }
+#endif
     uint8_t* g = (uint8_t*)batch->words + 24;
     memcpy(batch->words, obj, 24);
     for (int i = 0; i < batch->count; ++i) {

@@ -61,9 +61,8 @@ void nlObjPutGroup(int* obj, int grp, const float m[16]);
    is by the group's colour and the mesh is lit by ambience alone unless NL_MESH_PLANAR is set). */
 void nlObjPutMesh(int* obj, int grp, const NL_PV* v, int nv, const uint16_t* tri, int ntri, int uvmode, const float m[16]);
 
-/* Fixed terrain in caller-owned storage. Start with used and count zero.
-   Add vertex-coloured strips or triangle lists on the land thread. The live
-   model supplies the materials at draw time, including its texture slots. */
+/* Fixed stage geometry. The batch owns its packed vertices and bounds.
+   At draw time the current model supplies materials and texture slots. */
 typedef struct {
     int group, mode;
 } NL_STAGE_MATERIAL;
@@ -72,11 +71,21 @@ typedef struct {
     uint32_t* words;
     int capacity, used;    /* in words */
     NL_STAGE_MATERIAL* materials;
-    int limit, count;      /* in groups */
+    int limit, count;      /* in groups, -1 on overflow */
+    const char* name;
+    int logged;
 } NL_STAGE_BATCH;
 
-int nlStageBatchAdd(NL_STAGE_BATCH* batch, int grp, const NL_PV* v, int nv, int triangles, int mode);
-void nlObjPutBatch(int* obj, const NL_STAGE_BATCH* batch);
+#define NL_STAGE_STORAGE(id, label, kib, groups) \
+    static uint32_t id##_words[(kib) * 256] __attribute__((aligned(8))); \
+    static NL_STAGE_MATERIAL id##_materials[groups]; \
+    static NL_STAGE_BATCH id = { id##_words, (kib) * 256, 0, id##_materials, groups, 0, label, 0 }
+
+/* make(NULL) packs the terrain once, optionally on the land thread. Its
+   nlStageMesh calls with a live obj are the ordinary uncached fallback.
+   Only fixed strips and triangle lists without per-frame lighting normals. */
+void nlStageMesh(NL_STAGE_BATCH* batch, int* obj, int grp, const NL_PV* v, int nv, const uint16_t* tri, int ntri, int mode);
+void nlObjPutTerrain(int* obj, NL_STAGE_BATCH* batch, void (*make)(int*));
 
 /* A strip of n (3 to NL_MESH_VTX) vertices of x y z u v, the colour each takes, in the material of group grp: nlObjPutMesh
    with the group's own uv mode and no matrix. */

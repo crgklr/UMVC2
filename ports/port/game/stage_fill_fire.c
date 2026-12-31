@@ -259,9 +259,13 @@ typedef struct {
     uint16_t tri[NL_MESH_VTX * 2];
 } BATCH;
 
+/* Model 37 moves as a whole. Its local geometry is constant. The other
+   models use flush with a live object and keep their own transforms. */
+NL_STAGE_STORAGE(city_land, "BURNING CITY", 384, 384);
+
 static void flush(BATCH* b) {
     if (b->ntri) {
-        nlObjPutMesh(b->obj, b->grp, b->v, b->nv, b->tri, b->ntri, NL_UV_CLAMP | NL_MESH_VTXCOL, NULL);
+        nlStageMesh(&city_land, b->obj, b->grp, b->v, b->nv, b->tri, b->ntri, NL_UV_CLAMP | NL_MESH_VTXCOL);
     }
     b->nv = b->ntri = 0;
 }
@@ -499,7 +503,7 @@ static void under_city(int* obj) {
             tri[n++] = (uint16_t)(a + 1), tri[n++] = b, tri[n++] = (uint16_t)(b + 1);
         }
     }
-    nlObjPutMesh(obj, 12, v, ROWS * COLS, tri, n / 3, NL_UV_MIRROR | NL_MESH_VTXCOL, NULL);
+    nlStageMesh(&city_land, obj, 12, v, ROWS * COLS, tri, n / 3, NL_UV_MIRROR | NL_MESH_VTXCOL);
 }
 
 static void buildings(int* obj) {
@@ -1097,7 +1101,7 @@ static void street(int* obj, BATCH* b) {
             tri[n++] = d, tri[n++] = (uint16_t)(a + 1), tri[n++] = (uint16_t)(d + 1);
         }
     }
-    nlObjPutMesh(obj, 12, v, ST_ROWS * ST_COLS, tri, n / 3, NL_UV_MIRROR | NL_MESH_VTXCOL, NULL);
+    nlStageMesh(&city_land, obj, 12, v, ST_ROWS * ST_COLS, tri, n / 3, NL_UV_MIRROR | NL_MESH_VTXCOL);
 
     /* The chasm's two faces: a crust of broken stone, and under it the painting's brightest part, the fire that the
        crack goes down into. */
@@ -1176,7 +1180,7 @@ static void street_left(int* obj) {
     for (i = 0; i < 8; ++i) {
         v[i].x = city_x(v[i].x, v[i].z, 0.2f);
     }
-    nlObjPutMesh(obj, 12, v, 8, tri, 7, NL_UV_CLAMP | NL_MESH_VTXCOL, NULL);
+    nlStageMesh(&city_land, obj, 12, v, 8, tri, 7, NL_UV_CLAMP | NL_MESH_VTXCOL);
 }
 
 static void ground(int* obj) {
@@ -1261,6 +1265,14 @@ static void fire_before(int stage, int list, int ord, int* obj) {
     }
 }
 
+static void city_terrain(int* obj) {
+    far_sea(obj);
+    under_city(obj);
+    ground(obj);
+    footing(obj);
+    buildings(obj);
+}
+
 static void fire_draw(int stage, int list, int ord, int* obj) {
     if (stage != BURNING_CITY) {
         return;
@@ -1271,11 +1283,7 @@ static void fire_draw(int stage, int list, int ord, int* obj) {
     } else if (list >= 0 && cvs2_is_model(obj, 36)) {
         towers(obj);
     } else if (list >= 0 && cvs2_is_model(obj, 37)) {
-        far_sea(obj);
-        under_city(obj);
-        ground(obj);
-        footing(obj);
-        buildings(obj);
+        nlObjPutTerrain(obj, &city_land, city_terrain);
     } else if (list >= 0 && cvs2_is_model(obj, 1)) {
         nlObjPutGroupFn(obj, 0, NULL, skirt, &scroll_u);
     }

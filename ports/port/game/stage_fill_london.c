@@ -43,6 +43,8 @@ int host_stage_london_look(int chosen) {
     return look;
 }
 
+NL_STAGE_STORAGE(street, "LONDON", 128, 128);
+
 /* a wall or a floor of four corners: bottom left, bottom right, top left, top right; u from left to right, v upward */
 static void wall_quad(int* obj, int grp, const float c[4][3], float u0, float u1, float v0, float v1, int flags) {
     static const uint16_t tri[6] = { 0, 1, 2, 2, 1, 3 };
@@ -53,7 +55,7 @@ static void wall_quad(int* obj, int grp, const float c[4][3], float u0, float u1
         v[i].u = i & 1 ? u1 : u0, v[i].v = i >> 1 ? v1 : v0;
         v[i].argb = 0xffffffffu;
     }
-    nlObjPutMesh(obj, grp, v, 4, tri, 2, NL_UV_CLAMP | flags, NULL);
+    nlStageMesh(&street, obj, grp, v, 4, tri, 2, NL_UV_CLAMP | flags);
 }
 
 /* unlit by the stage's light: its ambient alone */
@@ -106,7 +108,7 @@ static void ground(int* obj) {
             t[0] = a, t[1] = (uint16_t)(a + 2), t[2] = (uint16_t)(a + 1);
             t[3] = (uint16_t)(a + 1), t[4] = (uint16_t)(a + 2), t[5] = (uint16_t)(a + 3);
         }
-        nlObjPutMesh(obj, 5, v, 2 * (CELLS_I + 1), tri, 2 * CELLS_I, NL_UV_CLAMP, NULL);
+        nlStageMesh(&street, obj, 5, v, 2 * (CELLS_I + 1), tri, 2 * CELLS_I, NL_UV_CLAMP);
     }
 }
 
@@ -455,15 +457,20 @@ static void london_before(int stage, int list, int ord, int* obj) {
     }
 }
 
+/* The sky takes the current look and the lit upper floors keep their normals. */
+static void street_mesh(int* obj) {
+    ground(obj);
+    museum(obj);
+    left_street(obj);
+    right_street(obj);
+}
+
 static void london_draw(int stage, int list, int ord, int* obj) {
     if (stage != LONDON || list != -1 || ord != 0) {
         return;
     }
     sky(obj);
-    ground(obj);
-    museum(obj);
-    left_street(obj);
-    right_street(obj);
+    nlObjPutTerrain(obj, &street, street_mesh);
     disc_uppers(obj);
     van_shadow(obj);
     nlObjPutGroupFn(obj, 13, NULL, front_wheel_move, NULL);

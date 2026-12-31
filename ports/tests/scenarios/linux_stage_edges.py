@@ -52,10 +52,11 @@ def capture(install, disc, folder, stage, *, route=None, gpu=False, **options):
     elif stage > CVS2_START:
         keys = TEAM + ",2550:down,2555:up,2820:down,2825:up"
         positions, shots = "1960:-105:105,2250:-1270:-1090,2650:1090:1270", SWEEP
+        if CVS2[stage - CVS2_START] in ("NAIROBI", "KINDERDIJK", "LONDON", "BARENTSBURG", "BURNING CITY"):
+            options["MVC2_RDPEAK"] = "1"
         if CVS2[stage - CVS2_START] == "NAIROBI":
             positions += ",3020:-105:105"
             keys += ",3000:b6"  # call a reserve as the camera returns to centre
-            options["MVC2_RDPEAK"] = "1"
             keys += jump_together(3250) + jump_together(3555)
             shots = (*SWEEP, *RALLY)
         elif CVS2[stage - CVS2_START] == "BARENTSBURG":
@@ -152,15 +153,16 @@ def check_new_york(scene, without_sky):
             assert region(scene, frame, floor) == region(without_sky, frame, floor), f"Sky through roof at {frame}"
 
 
-def check_nairobi(scene):
-    # Deterministic submission cost across machines, including the assist.
+def check_terrain(scene, name, limit):
+    # Count submitted triangles on the same route on every machine. If the
+    # batch overflows, the renderer falls back to making the mesh every frame.
     log = (scene / "review.log").read_text()
-    peaks = re.findall(r"rdpeak tris (\d+)", log)
-    assert peaks and int(peaks[-1]) < 9216, f"Nairobi peak triangle count: {peaks[-1:]}"
+    peaks = re.findall(r"rdpeak tris (\d+).*?dropped (\d+)", log)
+    assert peaks and int(peaks[-1][0]) < limit and int(peaks[-1][1]) == 0, f"{name} terrain peak: {peaks[-1:]}"
+    assert re.search(rf"{name} terrain: [1-9]\d* baked parts", log), f"Uncached {name} terrain"
 
-    # An overflow falls back to rebuilding the terrain on every draw.
-    assert re.search(r"nairobi field: [1-9]\d* baked parts", log), "Uncached Nairobi terrain"
 
+def check_nairobi(scene):
     # Follow the foot of the right dune on the approach and at the wall.
     # A hard change of sand texture darkened a whole row in a single step.
     for frame, x in ((2775, 325), (2800, 298)):
@@ -275,6 +277,9 @@ def check_cvs2(install, disc, image, stage):
         with tempfile.TemporaryDirectory(prefix="mvc2-cvs2-") as tmp:
             scene, bare = Path(tmp) / "scene", Path(tmp) / "bare"
             capture(install, disc, scene, stage, **look, **options)
+            budgets = {"NAIROBI": 9216, "KINDERDIJK": 9216, "LONDON": 6144, "BARENTSBURG": 6144, "BURNING CITY": 8192}
+            if name in budgets:
+                check_terrain(scene, name, budgets[name])
             check_coverage(scene, FESTIVAL if name == "AOMORI" else SWEEP, name)
             if name == "AOMORI":
                 capture(install, disc, bare, stage, MVC2_PIECES="0", **options)

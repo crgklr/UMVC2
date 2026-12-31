@@ -211,6 +211,8 @@ static void path_trim(int i, float pos[3], float uv[2], uint32_t* argb, void* us
 /* a grid of n rows of NX quads: row(j) gives its depth, its two ends and its colour. uv: a tile of the group's texture,
    turned over at each step so that it has no seam */
 #define NX 8
+NL_STAGE_STORAGE(ice_field, "BARENTSBURG", 80, 8);
+
 static void sheet(int* obj, int grp, int n, const float (*row)[3], const uint32_t* col, float y, const float tile[4]) {
     NL_PV v[(NX + 1) * (NSHORE + 2)];
     uint16_t tri[NX * (NSHORE + 1) * 6];
@@ -226,7 +228,7 @@ static void sheet(int* obj, int grp, int n, const float (*row)[3], const uint32_
             }
         }
     }
-    nlObjPutMesh(obj, grp, v, n * (NX + 1), tri, t / 3, NL_UV_CLAMP | NL_MESH_VTXCOL, NULL);
+    nlStageMesh(&ice_field, obj, grp, v, n * (NX + 1), tri, t / 3, NL_UV_CLAMP | NL_MESH_VTXCOL);
 }
 
 /* Barentsburg's ground for this view: the ice under the fighters and left of the shore, the water right of it, and the
@@ -247,7 +249,7 @@ static void broken(int* obj, const float (*p)[2], int n) {
         v[2 * j] = (NL_PV){ p[j][0], -1.0f, p[j][1], u, 0.998f, 0xfff4fcffu };
         v[2 * j + 1] = (NL_PV){ p[j][0] + 4.0f, WATER_Y - 8.0f, p[j][1] - 4.0f, u, 0.878f, 0xff6aa6d8u };
     }
-    nlObjPutMesh(obj, 10, v, 2 * n, NULL, 0, NL_UV_CLAMP | NL_MESH_VTXCOL, NULL);
+    nlStageMesh(&ice_field, obj, 10, v, 2 * n, NULL, 0, NL_UV_CLAMP | NL_MESH_VTXCOL);
 }
 
 static void ground(int* obj) {
@@ -285,7 +287,7 @@ static void ground(int* obj) {
         v[2 * j + 2] = (NL_PV){ front[j][0], -1.0f, 300.0f, u, ice_tile[2], 0xffe9f6ffu };
         v[2 * j + 3] = (NL_PV){ front[j][0], -1.0f, front_z[j], u, ice_tile[3], 0xffe9f6ffu };
     }
-    nlObjPutMesh(obj, 10, v, 2 * NFRONT + 2, NULL, 0, NL_UV_CLAMP | NL_MESH_VTXCOL, NULL);
+    nlStageMesh(&ice_field, obj, 10, v, 2 * NFRONT + 2, NULL, 0, NL_UV_CLAMP | NL_MESH_VTXCOL);
     sheet(obj, 10, NSHORE, ice, ice_col, -1.0f, ice_tile);
     broken(obj, side, NSHORE);
     broken(obj, front, NFRONT);
@@ -311,7 +313,7 @@ static void barentsburg(int* obj) {
     }
     nlObjPutGroupFn(obj, 12, NULL, berg_cap, NULL);
     nlObjPutGroupFn(obj, 13, NULL, berg_cap, NULL);
-    ground(obj);
+    nlObjPutTerrain(obj, &ice_field, ground);
 }
 
 /* A flat stroke from a to b, 2 * w wide, in the stage's ice darkened: ropes, the crane's cable and the flag lines'
