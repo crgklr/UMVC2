@@ -61,6 +61,23 @@ void nlObjPutGroup(int* obj, int grp, const float m[16]);
    is by the group's colour and the mesh is lit by ambience alone unless NL_MESH_PLANAR is set). */
 void nlObjPutMesh(int* obj, int grp, const NL_PV* v, int nv, const uint16_t* tri, int ntri, int uvmode, const float m[16]);
 
+/* Fixed terrain in caller-owned storage. Start with used and count zero.
+   Add vertex-coloured strips or triangle lists on the land thread. The live
+   model supplies the materials at draw time, including its texture slots. */
+typedef struct {
+    int group, mode;
+} NL_STAGE_MATERIAL;
+
+typedef struct {
+    uint32_t* words;
+    int capacity, used;    /* in words */
+    NL_STAGE_MATERIAL* materials;
+    int limit, count;      /* in groups */
+} NL_STAGE_BATCH;
+
+int nlStageBatchAdd(NL_STAGE_BATCH* batch, int grp, const NL_PV* v, int nv, int triangles, int mode);
+void nlObjPutBatch(int* obj, const NL_STAGE_BATCH* batch);
+
 /* A strip of n (3 to NL_MESH_VTX) vertices of x y z u v, the colour each takes, in the material of group grp: nlObjPutMesh
    with the group's own uv mode and no matrix. */
 void nlObjPutStrip(int* obj, int grp, const float (*v)[5], const uint32_t* argb, int n);

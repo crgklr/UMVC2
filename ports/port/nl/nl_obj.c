@@ -1668,31 +1668,10 @@ static void plane_normal(float n[3], const NL_PV* v, const uint16_t* tri) {
     }
 }
 
-/* A mesh made at run time (nlObjPutMesh's): a model of one group in a static buffer, which has the header of group grp of
-   obj (its texture, its lighting), a sphere around the vertices, and one primitive: a strip of its n vertices, or the
-   triangles as three whole records each. */
-void nlObjPutMesh(int* obj, int grp, const NL_PV* v, int nv, const uint16_t* tri, int ntri, int uvmode, const float m[16]) {
-    static const float identity[16] = { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 };
-    static uint32_t model[(24 + 80 + 8 + 32 * 3 * NL_MESH_TRI + 8) / 4] __attribute__((aligned(8)));
-    const uint8_t* p;
-    uint8_t* g = (uint8_t*)model + 24;
-    uint8_t* r = g + 80 + 8;
-    float lo[3] = { 1e30f, 1e30f, 1e30f }, hi[3] = { -1e30f, -1e30f, -1e30f }, c[4];
-    int count = tri != NULL ? ntri * 3 : nv, i, k;
-    float normal[3];
-    int planar;
-    if (obj == NULL || (obj[0] != 0 && obj[0] != 1) || rd_discard || v == NULL || nv < 3 || nv > NL_MESH_VTX ||
-        (tri != NULL && (ntri < 1 || ntri > NL_MESH_TRI)) || (p = group_at(obj, grp)) == NULL) {
-        return;
-    }
-    for (i = 0; i < count; i++) {
-        if (tri != NULL && tri[i] >= nv) {
-            return;
-        }
-    }
-    memset(model, 0, 24 + 80 + 8 + 32 * (size_t)count + 8);
-    memcpy(model, obj, 24);
-    memcpy(g, p, 80);
+/* Material may change between fights. Leave the geometry's sphere and primitive length intact. */
+static void mesh_material(uint8_t* g, const uint8_t* p, int uvmode) {
+    memcpy(g, p, 16);
+    memcpy(g + 32, p + 32, 44);
     if (uvmode >= 0 && (uvmode & NL_MESH_ALPHA)) {
         /* Only the temporary mesh changes. Use the translucent list, nearer-or-equal
            depth with no writes, and source-over blending ignoring texture alpha. */
@@ -1704,7 +1683,22 @@ void nlObjPutMesh(int* obj, int grp, const NL_PV* v, int nv, const uint16_t* tri
         memcpy(g + 8, &tsp, 4);
         uvmode |= NL_MESH_VTXCOL;
     }
-    planar = uvmode >= 0 && (uvmode & NL_MESH_PLANAR) && !(uvmode & NL_MESH_VTXCOL) && (int8_t)g[36] >= 0;
+    if (uvmode >= 0) {
+        uint32_t tsp;
+        memcpy(&tsp, g + 8, 4);
+        tsp = (tsp & ~(15u << 15)) | ((uint32_t)uvmode & 15) << 15;
+        memcpy(g + 8, &tsp, 4);
+        if (uvmode & NL_MESH_VTXCOL) {
+            g[36] = (uint8_t)-3;            /* the vertex colours (and alpha) count, whatever the group's own lighting */
+        }
+    }
+}
+
+static void mesh_geometry(uint8_t* g, const NL_PV* v, int nv, const uint16_t* tri, int count, int planar, int triangles) {
+    uint8_t* r = g + 80 + 8;
+    float lo[3] = { 1e30f, 1e30f, 1e30f }, hi[3] = { -1e30f, -1e30f, -1e30f }, c[4];
+    float normal[3];
+    int i, k;
     if (planar) {
         plane_normal(normal, v, tri);
     }
@@ -1736,22 +1730,72 @@ void nlObjPutMesh(int* obj, int grp, const NL_PV* v, int nv, const uint16_t* tri
     c[3] = sqrtf((hi[0] - lo[0]) * (hi[0] - lo[0]) + (hi[1] - lo[1]) * (hi[1] - lo[1]) + (hi[2] - lo[2]) * (hi[2] - lo[2])) * 0.5f + 1.0f;
     memcpy(g + 16, c, 16);
     {
-        uint32_t len = 8 + 32 * (uint32_t)count, head = tri != NULL ? 0x7A : 0x72, cnt = tri != NULL ? (uint32_t)ntri : (uint32_t)nv;
+        uint32_t len = 8 + 32 * (uint32_t)count, head = triangles ? 0x7A : 0x72;
+        uint32_t cnt = triangles ? (uint32_t)count / 3 : (uint32_t)nv;
         memcpy(g + 76, &len, 4);
         memcpy(g + 80, &head, 4);
         memcpy(g + 84, &cnt, 4);
     }
-    if (uvmode >= 0) {
-        uint32_t tsp;
-        memcpy(&tsp, g + 8, 4);
-        tsp = (tsp & ~(15u << 15)) | ((uint32_t)uvmode & 15) << 15;
-        memcpy(g + 8, &tsp, 4);
-        if (uvmode & NL_MESH_VTXCOL) {
-            g[36] = (uint8_t)-3;            /* the vertex colours (and alpha) count, whatever the group's own lighting */
+}
+
+/* A mesh made at run time (nlObjPutMesh's): a model of one group in a static buffer, which has the header of group grp of
+   obj (its texture, its lighting), a sphere around the vertices, and one primitive: a strip of its n vertices, or the
+   triangles as three whole records each. */
+void nlObjPutMesh(int* obj, int grp, const NL_PV* v, int nv, const uint16_t* tri, int ntri, int uvmode, const float m[16]) {
+    static const float identity[16] = { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 };
+    static uint32_t model[(24 + 80 + 8 + 32 * 3 * NL_MESH_TRI + 8) / 4] __attribute__((aligned(8)));
+    const uint8_t* p;
+    uint8_t* g = (uint8_t*)model + 24;
+    int count = tri != NULL ? ntri * 3 : nv, i;
+    int planar;
+    if (obj == NULL || (obj[0] != 0 && obj[0] != 1) || rd_discard || v == NULL || nv < 3 || nv > NL_MESH_VTX ||
+        (tri != NULL && (ntri < 1 || ntri > NL_MESH_TRI)) || (p = group_at(obj, grp)) == NULL) {
+        return;
+    }
+    for (i = 0; i < count; i++) {
+        if (tri != NULL && tri[i] >= nv) {
+            return;
         }
     }
+    memset(model, 0, 24 + 80 + 8 + 32 * (size_t)count + 8);
+    memcpy(model, obj, 24);
+    mesh_material(g, p, uvmode);
+    planar = uvmode >= 0 && (uvmode & NL_MESH_PLANAR) && (int8_t)g[36] >= 0;
+    mesh_geometry(g, v, nv, tri, count, planar, tri != NULL);
     side_scratch = 1;
     put_piece((int*)model, g, m != NULL ? m : identity);
+    side_scratch = 0;
+}
+
+/* One group per patch for the ordinary sphere test, one model transform for
+   the entire landscape. Never retain or read a live texture on the worker. */
+int nlStageBatchAdd(NL_STAGE_BATCH* batch, int grp, const NL_PV* v, int nv, int triangles, int mode) {
+    int start = batch->used ? batch->used : 24 / 4;
+    int end;
+    if (nv < 3 || nv > NL_MESH_VTX || (triangles && nv % 3) || batch->count >= batch->limit) return 0;
+    end = start + (80 + 8 + 32 * nv) / 4;
+    if (end + 2 > batch->capacity) return 0;
+    uint8_t* g = (uint8_t*)(batch->words + start);
+    memset(g, 0, (end - start + 2) * 4);    /* also terminate the model */
+    mesh_geometry(g, v, nv, NULL, nv, 0, triangles);
+    batch->materials[batch->count++] = (NL_STAGE_MATERIAL){ grp, mode | NL_MESH_VTXCOL };
+    batch->used = end;
+    return 1;
+}
+
+void nlObjPutBatch(int* obj, const NL_STAGE_BATCH* batch) {
+    if (obj == NULL || (obj[0] != 0 && obj[0] != 1) || rd_discard || batch->count <= 0) return;
+    uint8_t* g = (uint8_t*)batch->words + 24;
+    memcpy(batch->words, obj, 24);
+    for (int i = 0; i < batch->count; ++i) {
+        const NL_STAGE_MATERIAL* mat = &batch->materials[i];
+        const uint8_t* p = group_at(obj, mat->group);
+        if (p == NULL) return;
+        mesh_material(g, p, mat->mode);
+        g += 80 + word(g + 76);
+    }
+    side_scratch = 1;
+    put_piece((int*)batch->words, NULL, NULL);
     side_scratch = 0;
 }
 

@@ -154,8 +154,12 @@ def check_new_york(scene, without_sky):
 
 def check_nairobi(scene):
     # Deterministic submission cost across machines, including the assist.
-    peaks = re.findall(r"rdpeak tris (\d+)", (scene / "review.log").read_text())
-    assert peaks and int(peaks[-1]) < 16384, f"Nairobi peak triangle count: {peaks[-1:]}"
+    log = (scene / "review.log").read_text()
+    peaks = re.findall(r"rdpeak tris (\d+)", log)
+    assert peaks and int(peaks[-1]) < 9216, f"Nairobi peak triangle count: {peaks[-1:]}"
+
+    # An overflow falls back to rebuilding the terrain on every draw.
+    assert re.search(r"nairobi field: [1-9]\d* baked parts", log), "Uncached Nairobi terrain"
 
     # Follow the foot of the right dune on the approach and at the wall.
     # A hard change of sand texture darkened a whole row in a single step.

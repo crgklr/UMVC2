@@ -21,6 +21,9 @@
 #include <string.h>
 
 #include "stage_fill_cvs2.h"
+#ifdef MVC2_STAGE_DEBUG
+#include "naomi_host.h"
+#endif
 
 #define NAIROBI 34
 
@@ -660,7 +663,8 @@ static float turn(float w, float lo, float hi) {
    runs, so every texture turn and both ends of each run stay on a vertex.
    The opaque surface and its veil must use the same diagonal and spacing. */
 #define STRIDE 2
-#define RUN 40    /* cells in one strip */
+/* Short strips let the renderer reject offscreen sand at the group boundary. */
+#define RUN 8
 
 /* what a part of the field is drawn in: the far dunes' smooth sand, the rippled sand in its place, or the rippled sand
    over the smooth as a translucent veil */
@@ -680,38 +684,26 @@ static NL_PV dv[2][NL_MESH_VTX];    /* the triangles of RIPPLES and of VEIL */
 static uint16_t dt[NL_MESH_VTX];
 static int dn[2];
 
-/* The sand never moves. Keep the strips and clipped triangles in draw order, without any
-   pointers into the disc's texture memory. A larger mesh can still be drawn uncached. */
-static NL_PV field_vertices[4 * NX * NZ];
-static struct {
-    uint16_t kind, count;
-} field_parts[1024];
-static int vertex_count, part_count;
-
-static void draw_part(int* obj, int kind, const NL_PV* v, int n) {
-    int rippled = kind != SMOOTH;
-    int mode = NL_UV_CLAMP | NL_MESH_VTXCOL;
-    if (kind == VEIL) {
-        mode |= NL_MESH_ALPHA;
-    }
-    if (obj == NULL) {
-        return;    /* made ahead, not drawn */
-    }
-    nlObjPutMesh(obj, rippled, v, n, rippled ? dt : NULL, rippled ? n / 3 : 0, mode, NULL);
-}
+/* Bake directly into the renderer's format on the land thread. Keep the
+   uncached draw for a field that exceeds either storage limit. */
+static uint32_t field_words[256 * 1024] __attribute__((aligned(8)));
+static NL_STAGE_MATERIAL materials[1024];
+static NL_STAGE_BATCH terrain_batch = {
+    field_words, sizeof field_words / sizeof field_words[0], 0,
+    materials, sizeof materials / sizeof materials[0], 0
+};
 
 static void field_part(int* obj, int kind, const NL_PV* v, int n) {
-    if (part_count >= 0) {
-        if (part_count == (int)(sizeof field_parts / sizeof field_parts[0]) || vertex_count + n > 4 * NX * NZ) {
-            part_count = -1;
-        } else {
-            field_parts[part_count].kind = (uint16_t)kind;
-            field_parts[part_count++].count = (uint16_t)n;
-            memcpy(field_vertices + vertex_count, v, sizeof(*v) * n);
-            vertex_count += n;
+    int rippled = kind != SMOOTH;
+    int mode = NL_UV_CLAMP | NL_MESH_VTXCOL;
+    if (kind == VEIL) mode |= NL_MESH_ALPHA;
+    if (obj == NULL) {
+        if (terrain_batch.count >= 0 && !nlStageBatchAdd(&terrain_batch, rippled, v, n, rippled, mode)) {
+            terrain_batch.count = -1;
         }
+        return;
     }
-    draw_part(obj, kind, v, n);
+    nlObjPutMesh(obj, rippled, v, n, rippled ? dt : NULL, rippled ? n / 3 : 0, mode, NULL);
 }
 
 static void dune_flush(int* obj, int kind) {
@@ -821,12 +813,15 @@ static int cell_kind(int i, int j) {
 static void field(int* obj) {
     NL_PV v[2 * (RUN + 1)];
     int i, j, k, end;
-    if (part_count > 0) {
-        const NL_PV* p = field_vertices;
-        for (i = 0; i < part_count; i++) {
-            draw_part(obj, field_parts[i].kind, p, field_parts[i].count);
-            p += field_parts[i].count;
+    if (terrain_batch.count > 0) {
+#ifdef MVC2_STAGE_DEBUG
+        static int logged;
+        if (!logged) {
+            host_log("nairobi field: %d baked parts, %d words", terrain_batch.count, terrain_batch.used);
+            logged = 1;
         }
+#endif
+        nlObjPutBatch(obj, &terrain_batch);
         return;
     }
     for (j = 0; j < NZ - 1; j += STRIDE) {
@@ -852,19 +847,18 @@ static void field(int* obj) {
                     v[n].argb = gc[j + r * STRIDE][k];
                 }
             }
+            dune_flush(obj, RIPPLES);
             field_part(obj, SMOOTH, v, n);
             for (k = i; k < end; k += STRIDE) {
                 if (cell_kind(k, j) == VEIL) {
                     dune_cell(obj, VEIL, k, j);
                 }
             }
+            /* Keep each translucent overlay with its own strip for culling. */
+            dune_flush(obj, VEIL);
         }
+        dune_flush(obj, RIPPLES);
     }
-    dune_flush(obj, RIPPLES);
-    dune_flush(obj, VEIL);
-#ifdef NAIROBI_COUNT
-    host_log("nairobi field: %d vertices (of %d), %d parts", vertex_count, 4 * NX * NZ, part_count);
-#endif
 }
 
 /* the sky once more, behind and lower, so that nothing shows between its lower edge and the sand */
@@ -887,7 +881,6 @@ static void make(int* obj, const uint32_t* file) {
         return;
     }
     build(obj, file);
-    vertex_count = part_count = 0;
     field(NULL);
     built = 1;
 }
