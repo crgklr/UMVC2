@@ -68,10 +68,11 @@
     },
     {
       "id": "scale", "label": "Scaling", "group": "Display",
-      "help": "Aspect fills the window at 16:9. Integer keeps every pixel an even size.",
+      "help": "Aspect fills the window at 16:9. Integer uses whole pixels. Stretch fills the screen, including 16:10 displays.",
       "choices": [
         { "label": "Aspect", "set": { "scale": "aspect" } },
-        { "label": "Integer", "set": { "scale": "integer" } }
+        { "label": "Integer", "set": { "scale": "integer" } },
+        { "label": "Stretch", "set": { "scale": "stretch" } }
       ],
       "defaults": { "scale": "aspect" }
     },

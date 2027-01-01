@@ -517,6 +517,8 @@ How the timer, gauges, words and menus are drawn (VIDEO's HUD FILTER row):
 - **Scaling:** F10, or `scale`:
   - **aspect**: fills the available space while keeping the widescreen shape.
   - **integer**: whole multiples only, pixel exact.
+  - **stretch** fills the entire display without cropping. On a 16:10 screen such as a Steam Deck,
+    this makes the image a little taller. Choose FIT to restore the original proportions.
 - **Full screen:** VIDEO's FULL SCREEN, or `fullscreen`:
   - **off** (default): a window.
   - **desktop**: the whole screen, at your desktop's resolution and refresh rate.
@@ -534,6 +536,9 @@ How the timer, gauges, words and menus are drawn (VIDEO's HUD FILTER row):
   (`audio_exclusive = off`, the default) lets other programs play sound at the same time. For the least delay,
   choose EXCLUSIVE in **Option Mode → Music → MODE** or set `audio_exclusive = on` in `umvc2.cfg`.
   See [As the arcade](#as-the-arcade).
+  On Linux, if SDL cannot open an output, the game tries the system default through `pacat` or
+  `pw-cat`. If you hear nothing, check the `audio:` lines in `umvc2.log`. Install your distribution's
+  32-bit PulseAudio client library (on Arch, `lib32-libpulse`) or one of those players and restart.
 - **Volume** uses VOLUME, or `volume`, from 0 (off) to 100 (the default). If you choose EXCLUSIVE,
   some sound cards ignore Windows' volume, so turn the game down here.
 - **Stage effects** use STAGE EFFECTS, or `stage effects = on` (the default) or `off`: the stage's own sounds.

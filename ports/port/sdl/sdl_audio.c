@@ -23,6 +23,11 @@
 #define EXCLUSIVE
 #endif
 
+#if defined(__linux__) && defined(MVC2_SDL3)
+#include "linux_audio.h"
+static int native_player;
+#endif
+
 #define CHANNELS 2
 #define TARGET 3.0                  /* frames kept queued, shared */
 #define TARGET_EXCLUSIVE 1.5        /* exclusive: held through a fight at 3.6 ms periods; 1.0 ran dry as it started */
@@ -296,6 +301,20 @@ static void open_output(const char* name, int excl) {
         dev = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &want, NULL, NULL);
     }
     if (dev == NULL) {
+        host_log("audio: SDL couldn't open the default output (%s)", SDL_GetError());
+#ifdef __linux__
+        /* The player consumes signed stereo PCM at the mixer's rate. */
+        dev = SDL_CreateAudioStream(&want, &want);
+        if (dev) {
+            dev_rate = SND_RATE;
+            SDL_SetAudioStreamGetCallback(dev, on_get, NULL);
+            native_player = linux_audio_start(dev);
+            if (native_player) return;
+            SDL_DestroyAudioStream(dev);
+            dev = NULL;
+        }
+        host_log("audio: no output available. Check the 32-bit PulseAudio libraries or install pacat or pw-cat.");
+#endif
         return;
     }
     dev_rate = SND_RATE;
@@ -315,6 +334,10 @@ static char now_name[256];          /* the output last asked for */
 static int now_named;               /* 0: the default */
 
 static void close_output(void) {
+#ifdef __linux__
+    if (native_player) linux_audio_stop();
+    native_player = 0;
+#endif
 #ifdef EXCLUSIVE
     if (exclusive) {
         wx_close();     /* first: its thread reads the queue */
@@ -408,6 +431,12 @@ int sdl_audio_mode(void) {
 /* each turn of the main loop: exclusive mode left while the game is paused (the menu over it), and while the window
    is away from the front, once its focus has stayed there half a second (the window shows and hides as it starts) */
 void sdl_audio_turn(int paused) {
+#ifdef __linux__
+    if (native_player && !linux_audio_poll(dev)) {
+        host_log("audio: no system player available. Check the 32-bit PulseAudio libraries and sound server.");
+        close_output();
+    }
+#endif
     if (paused && dev) {
         SDL_LockAudioStream(dev);
         stage_music_resume(&reserve);
@@ -483,8 +512,12 @@ void sdl_audio_open(void) {
 #ifndef MVC2_SDL3
     SDL_AudioSpec want, have;
 #endif
-    if (!snd_enabled() || !SDL_SUCCEEDED(SDL_InitSubSystem(SDL_INIT_AUDIO))) {
+    if (!snd_enabled()) return;
+    if (!SDL_SUCCEEDED(SDL_InitSubSystem(SDL_INIT_AUDIO))) {
+        host_log("audio: SDL initialization failed (%s)", SDL_GetError());
+#if !defined(__linux__) || !defined(MVC2_SDL3)
         return;
+#endif
     }
 #ifdef MVC2_SDL3
     SDL_SetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES, "512");
@@ -536,19 +569,21 @@ void sdl_audio_close(void) {
         if (rescued || dry > 1 || dropped)
             host_log("audio: %u music samples per channel used during delays, %d underruns after startup, %d dropped",
                      rescued, dry > 0 ? dry - 1 : 0, dropped);
-        if (devwav != NULL) {
-            devwav_header();
-            fclose(devwav);
-            devwav = NULL;
-        }
-        SDL_free(outs);
-        outs = NULL;
-        outs_n = 0;
 #else
         SDL_CloseAudioDevice(dev);
         dev = 0;
 #endif
     }
+#ifdef MVC2_SDL3
+    if (devwav != NULL) {
+        devwav_header();
+        fclose(devwav);
+        devwav = NULL;
+    }
+    SDL_free(outs);
+    outs = NULL;
+    outs_n = 0;
+#endif
 }
 
 static void put(const int16_t* s, int n) {

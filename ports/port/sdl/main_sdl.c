@@ -1034,7 +1034,7 @@ static void watch_vsync(void) {
 }
 #endif
 
-static int scaling;     /* 0 fit, 1 integer */
+static int scaling;     /* 0 fit, 1 integer, 2 stretch */
 static int size_shown_w, size_shown_h; /* and for which window size: near_shape's choice goes with it */
 
 static int scale_given; /* by umvc2.cfg or F10, else set_scaling's choice */
@@ -1444,7 +1444,8 @@ void host_present(void) {
 #define FULLSCREEN SDL_WINDOW_FULLSCREEN_DESKTOP
 #endif
 
-static const char* const scalings[] = { "aspect", "integer" };
+static const char* const scalings[] = { "aspect", "integer", "stretch" };
+enum { SCALE_COUNT = sizeof scalings / sizeof scalings[0] };
 static int keep_settings;
 
 /* 1 when the window is the picture's shape to within a third of a percent (1280 by 720 against 854 by 480 is 0.08%
@@ -1473,9 +1474,9 @@ static void set_scaling(void) {
     SDL_GetRendererOutputSize(renderer, &w, &h);
     SDL_GetWindowSize(window, &size_shown_w, &size_shown_h);
     small = w < RD_WIDTH || h < RD_HEIGHT;
-    SDL_RenderSetLogicalSize(renderer, scaling == 0 && near_shape(w, h) ? 0 : RD_WIDTH,
-                             scaling == 0 && near_shape(w, h) ? 0 : RD_HEIGHT);
+    int fill = scaling == 2 || (scaling == 0 && near_shape(w, h));
     SDL_RenderSetIntegerScale(renderer, scaling == 1 && !small);
+    SDL_RenderSetLogicalSize(renderer, fill ? 0 : RD_WIDTH, fill ? 0 : RD_HEIGHT);
 #endif
 }
 
@@ -1852,7 +1853,7 @@ static int open_window(void) {
     signal(SIGABRT, full_crash);
     signal(SIGBUS, full_crash);     /* not SIGFPE: that is host_divzero_install's, a division by zero giving 0 */
 #endif
-    for (i = 0; i < 2; i++) {
+    for (i = 0; i < SCALE_COUNT; i++) {
         if (scale != NULL && strcmp(scale, scalings[i]) == 0) {
             scaling = i, scale_given = 1;
         }
@@ -1872,8 +1873,7 @@ const char* scaling_name(void) {
 }
 
 void scaling_turn(int way) {
-    (void)way;
-    scaling = !scaling;
+    scaling = (scaling + (way < 0 ? SCALE_COUNT - 1 : 1)) % SCALE_COUNT;
     scale_given = 1;
     set_scaling();
     if (keep_settings) {

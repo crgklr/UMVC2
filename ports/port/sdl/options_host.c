@@ -426,7 +426,8 @@ static const char* v_full(char* buf, size_t size) {
 }
 
 static const char* v_scaling(char* buf, size_t size) {
-    snprintf(buf, size, "%s", strcmp(scaling_name(), "integer") == 0 ? "INTEGER" : "FIT");
+    const char* scale = scaling_name();
+    snprintf(buf, size, "%s", !strcmp(scale, "stretch") ? "STRETCH" : !strcmp(scale, "integer") ? "INTEGER" : "FIT");
     UPPER(buf);
     return buf;
 }
@@ -607,7 +608,7 @@ static const ROW video_rows[] = {
     { "SPRITES", v_sprites, C_SPRITES, 0, NULL, off_gpu, "HOW SPRITES ARE SCALED. GPU ONLY." },
     { "HUD FILTER", v_hud, C_HUD, 0, NULL, off_gpu, "HOW THE GAUGES AND TIMER ARE DRAWN. GPU ONLY.", "ARCADE|SMOOTH|SHARP" },
     { "FULL SCREEN", v_full, C_FULL, 0, NULL, NULL, "ALT+ENTER OR F11 TOO.", "OFF|DESKTOP|EXCLUSIVE" },
-    { "SCALING", v_scaling, C_SCALING, 0, NULL, NULL, "FIT THE PICTURE OR USE WHOLE PIXEL STEPS." },
+    { "SCALING", v_scaling, C_SCALING, 0, NULL, NULL, "FIT, USE WHOLE PIXELS OR STRETCH TO FILL." },
     { "USE NEW STAGES ON ORIGINAL MODE", v_stages, C_STAGES, 0, NULL, NULL,
       "OFF KEEPS EXTRA STAGES IN ULTIMATE ONLY.", "ON|OFF" },
 };

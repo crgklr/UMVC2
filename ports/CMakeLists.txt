@@ -215,7 +215,7 @@ add_library(mvc2_menu_type OBJECT ${PORT}/sdl/menu_type.c ${PORT}/sdl/disc_type.
 target_include_directories(mvc2_menu_type PRIVATE ${PORT}/include ${PORT}/render)
 target_compile_options(mvc2_menu_type PRIVATE -O2 -Wall ${HOST_FLOAT})
 set(FRONT_SOURCES ${SAVE_REPLACE} ${PORT}/sdl/main_sdl.c ${PORT}/sdl/hunt.c ${PORT}/sdl/start.c ${PORT}/sdl/input_sdl.c ${PORT}/sdl/menu_sdl.c ${PORT}/sdl/options_host.c ${PORT}/sdl/lobby_kit.c
-    ${PORT}/sdl/sdl_audio.c ${PORT}/sdl/sdl_save.c ${PORT}/sdl/menu_font.c ${PORT}/sdl/diag.c ${PORT}/sdl/update_check.c ${PORT}/game/stage_wide.c
+    ${PORT}/sdl/sdl_audio.c ${PORT}/sdl/linux_audio.c ${PORT}/sdl/sdl_save.c ${PORT}/sdl/menu_font.c ${PORT}/sdl/diag.c ${PORT}/sdl/update_check.c ${PORT}/game/stage_wide.c
     ${PORT}/game/stage_fill_desert.c ${PORT}/game/stage_fill_factory.c ${PORT}/game/stage_fill_carnival.c ${PORT}/game/stage_fill_swamp.c
     ${PORT}/game/stage_fill_cave.c ${PORT}/game/stage_fill_river.c
     ${PORT}/game/stage_fill_ship.c ${PORT}/game/training_menu.c ${PORT}/game/stage_fill_cvs2.c ${PORT}/game/stage_fill_fire.c ${PORT}/game/stage_fill_cvs2training.c ${PORT}/game/stage_fill_shanghai.c ${PORT}/game/stage_fill_osaka.c
