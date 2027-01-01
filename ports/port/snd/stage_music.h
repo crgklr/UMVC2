@@ -36,4 +36,18 @@ int stage_music_has(int target);
    local_frames counts the leading frames from user files. Any remaining frames are CvS2 disc audio. */
 int stage_music_read(int16_t* stereo, int frames, int* local_frames);
 
+/* The game snapshots upcoming music for the output thread. Only the frames
+   actually submitted by the device are consumed on the next game frame. */
+enum { MUSIC_RESERVE_FRAMES = 7168 };
+typedef struct {
+    unsigned command;
+    int count, used;
+    int16_t pcm[2 * MUSIC_RESERVE_FRAMES];
+} MusicReserve;
+
+void stage_music_levels(int local_gain, int disc_gain);
+void stage_music_reserve(MusicReserve* reserve, int master_gain);
+void stage_music_resume(MusicReserve* reserve);
+int stage_music_current(const MusicReserve* reserve);  /* safe on the device thread */
+
 #endif

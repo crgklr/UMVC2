@@ -26,6 +26,7 @@
 #define stage_music_stop() ((void)0)
 #define stage_music_read(buf, n, local) 0
 #define stage_music_expected() 0
+#define stage_music_levels(local, disc) ((void)0)
 #define stage_music_has(target) 0
 #endif
 
@@ -274,8 +275,10 @@ static int adx_mix(int16_t* buf, int n) {
        a CvS2 disc track in the same buffer, restoring the disc's own gain. */
     enum { CUSTOM_TRIM = 50 };  /* tenths of a decibel */
     int32_t gain = (int32_t)(32768.0 * pow(10.0, (player.fade - CUSTOM_TRIM) / 200.0));
+    int32_t disc_gain = (int32_t)(32768.0 * pow(10.0, player.vol / 200.0));
+    if (got == n) stage_music_levels(gain, disc_gain);
     for (int i = 0; i < got; ++i) {
-        if (i == local) gain = (int32_t)(32768.0 * pow(10.0, player.vol / 200.0));
+        if (i == local) gain = disc_gain;
         int32_t level = gain;
         if (title_music && position + i > TITLE_NAME) {
             int left = TITLE_NAME + TITLE_FADE - position - i;

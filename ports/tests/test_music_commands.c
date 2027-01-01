@@ -102,6 +102,8 @@ void stage_music_stop(void) {
 int stage_music_expected(void) { return expected; }
 int stage_music_has(int target) { return target == STAGE_MUSIC_RANKING && ranking_file; }
 
+void stage_music_levels(int local_gain, int disc_gain) {}
+
 static int disc_tail;
 
 int stage_music_read(int16_t* stereo, int frames, int* local_frames) {

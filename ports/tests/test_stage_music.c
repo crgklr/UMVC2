@@ -181,6 +181,40 @@ int main(void) {
     tone("mods/music/stages/cvs2_aomori.wav", 16000);
     start();
     assert(first_level(0) == 16000);
+    /* A late frame can use the next samples without replaying them in the mix.
+       A new track must never inherit the previous track's cursor or sound. */
+    static MusicReserve reserve;
+    stage_music_levels(32768, 32768);
+    int16_t next[128];
+    int local;
+    for (int i = 0; i < 400 && reserve.count < 6300; i++) {
+        stage_music_reserve(&reserve, 16384);
+        usleep(2000);
+    }
+    assert(reserve.count >= 6300);
+    assert(reserve.pcm[0] == 8000 && reserve.pcm[2 * 18] == -8000);
+    reserve.used = 631;
+    stage_music_resume(&reserve);
+    assert(stage_music_read(next, 64, &local) == 64 && local == 64);
+    assert(next[0] == -16000 && next[2 * 37] == 16000);
+    stage_music_levels(32768, 32768);
+    stage_music_reserve(&reserve, 32768);
+    assert(stage_music_current(&reserve));
+    reserve.used = 71;
+    stage_music_start(STAGE_MUSIC_CVS2 + 1);
+    assert(!stage_music_current(&reserve));
+    stage_music_resume(&reserve);
+    int got = 0;
+    for (int i = 0; i < 400 && !got; i++) {
+        got = stage_music_read(next, 64, &local);
+        usleep(2000);
+    }
+    assert(got == 64 && next[0] == 2000 && next[100] == -2000);
+#ifdef MVC2_SDL3
+    extern void test_audio_reserve(void);
+    stage_music_start(STAGE_MUSIC_CVS2);
+    test_audio_reserve();
+#endif
     stage_music_finish();
 
     unlink(path("mods/music/stages/cvs2_aomori.wav"));

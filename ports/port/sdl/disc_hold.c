@@ -43,10 +43,10 @@ typedef struct {
 static FILE_ENTRY* list;
 static int n_list, max_list;
 static char dir[1024];
-static volatile int stop;
+static _Atomic int stop;
 static int running;
 static int paused;                  /* stopped for a restart: the list and the hunks kept for the same disc */
-static volatile int filled;         /* a folder's files read: nothing more to do after a restart */
+static _Atomic int filled;         /* a folder's files read: nothing more to do after a restart */
 #ifdef _WIN32
 static HANDLE thread;
 #define same_name _stricmp
@@ -54,6 +54,32 @@ static HANDLE thread;
 static pthread_t thread;
 #define same_name strcasecmp
 #endif
+
+/* OS readahead alone can still block when the ADX player opens the next
+   form's track. Publish only complete reads. The game never waits for them. */
+typedef struct {
+    const char* name;
+    uint32_t size;
+    uint8_t* bytes;
+} BossTrack;
+
+static BossTrack boss[] = {
+    { "ADX_S080.BIN", 0, NULL }, { "ADX_S090.BIN", 0, NULL }, { "ADX_S0A0.BIN", 0, NULL }
+};
+
+static BossTrack* boss_track(const char* name) {
+    for (unsigned i = 0; i < sizeof boss / sizeof boss[0]; i++)
+        if (same_name(name, boss[i].name) == 0) return &boss[i];
+    return NULL;
+}
+
+const uint8_t* disc_hold_music(const char* name, uint32_t* size) {
+    BossTrack* track = boss_track(name);
+    if (!track) return NULL;
+    const uint8_t* data = __atomic_load_n(&track->bytes, __ATOMIC_ACQUIRE);
+    if (data) *size = track->size;
+    return data;
+}
 
 /* the DreamPassport's files, which the game never reads, and the folders' */
 static int unread(const char* name) {
@@ -147,14 +173,22 @@ static int read_through(const FILE_ENTRY* e, uint8_t* buf) {
     if ((f = dc_file_open(path, &size)) == NULL) {
         return 0;
     }
+    BossTrack* track = boss_track(e->name);
+    uint8_t* copy = track && !track->bytes && size > 0 && size <= 2 * 1024 * 1024 ? malloc(size) : NULL;
     while (at < (uint32_t)size && !stop) {
         uint32_t n = (uint32_t)size - at < STEP ? (uint32_t)size - at : STEP;
-        if (dc_file_read(f, (long)at, buf, n) != n) {
+        if (dc_file_read(f, (long)at, copy ? copy + at : buf, n) != n) {
             break;
         }
         at += n;
     }
     dc_file_close(f);
+    if (copy && at == (uint32_t)size) {
+        track->size = at;
+        __atomic_store_n(&track->bytes, copy, __ATOMIC_RELEASE);
+    } else {
+        free(copy);
+    }
     return at == (uint32_t)size;
 }
 
@@ -257,6 +291,10 @@ void disc_hold_start(const char* disc_path) {
 void disc_hold_drop(void) {
     disc_hold_pause();
     paused = filled = 0;
+    for (unsigned i = 0; i < sizeof boss / sizeof boss[0]; i++) {
+        free(boss[i].bytes);
+        boss[i].bytes = NULL;
+    }
     free(list);
     list = NULL;
     n_list = max_list = 0;

@@ -105,6 +105,7 @@ static struct {
     atomic_uint written, consumed;
     MusicPacket packets[PACKETS];
     unsigned read_offset;
+    int local_gain, disc_gain;
     char directory[PATH_MAX];
     bool started;
 } music;
@@ -733,7 +734,7 @@ int stage_music_expected(void) {
     return stage_music_has((int)id - 1);
 }
 
-int stage_music_read(int16_t* stereo, int frames, int* local_frames) {
+static int read_packets(int16_t* stereo, int frames, int* local_frames, bool advance) {
     *local_frames = 0;
     if (!music.started || frames <= 0) {
         return 0;
@@ -741,31 +742,70 @@ int stage_music_read(int16_t* stereo, int frames, int* local_frames) {
     unsigned command = atomic_load_explicit(&music.command, memory_order_relaxed);
     unsigned written = atomic_load_explicit(&music.written, memory_order_acquire);
     unsigned consumed = atomic_load_explicit(&music.consumed, memory_order_relaxed);
-    unsigned cursor = consumed;
+    unsigned cursor = consumed, offset = music.read_offset;
     int copied = 0;
     while (cursor != written && copied < frames) {
         const MusicPacket* packet = &music.packets[cursor % PACKETS];
         if (packet->command == command) {
-            unsigned count = PACKET_FRAMES - music.read_offset;
+            unsigned count = PACKET_FRAMES - offset;
             if (count > (unsigned)(frames - copied)) {
                 count = (unsigned)(frames - copied);
             }
-            memcpy(stereo + (size_t)copied * 2, packet->pcm + music.read_offset * 2, count * 2 * sizeof *stereo);
+            if (stereo) memcpy(stereo + (size_t)copied * 2, packet->pcm + offset * 2, count * 2 * sizeof *stereo);
             copied += (int)count;
             /* A command tries all local files before either disc candidate. Even if a decode
                fails mid-read, only the leading frames can belong to a replacement. */
             if (packet->local) *local_frames = copied;
-            music.read_offset += count;
-            if (music.read_offset < PACKET_FRAMES) {
+            offset += count;
+            if (offset < PACKET_FRAMES) {
                 break;
             }
         }
         ++cursor;
-        music.read_offset = 0;
+        offset = 0;
     }
-    if (cursor != consumed) {
+    if (advance) music.read_offset = offset;
+    if (advance && cursor != consumed) {
         atomic_store_explicit(&music.consumed, cursor, memory_order_release);
         wake_worker();
     }
     return copied;
+}
+
+int stage_music_read(int16_t* stereo, int frames, int* local_frames) {
+    return read_packets(stereo, frames, local_frames, true);
+}
+
+void stage_music_levels(int local_gain, int disc_gain) {
+    music.local_gain = local_gain;
+    music.disc_gain = disc_gain;
+}
+
+int stage_music_current(const MusicReserve* r) {
+    return r->count > r->used && requested(r->command);
+}
+
+void stage_music_reserve(MusicReserve* r, int master_gain) {
+    int local;
+    r->used = r->count = 0;
+    r->command = atomic_load_explicit(&music.command, memory_order_relaxed);
+    int track = (int)(r->command & COMMAND_MASK) - 1;
+    /* Menu cues and the title announcement must stay locked to the game. */
+    if (!master_gain || (!music.local_gain && !music.disc_gain) || track < 0 ||
+        (track >= STAGE_MUSIC_TITLE && track < STAGE_MUSIC_CVS2)) return;
+    r->count = read_packets(r->pcm, MUSIC_RESERVE_FRAMES, &local, false);
+    for (int i = 0; i < r->count * 2; i++) {
+        int gain = i < local * 2 ? music.local_gain : music.disc_gain;
+        int32_t v = (int32_t)(((int64_t)r->pcm[i] * gain) >> 15);
+        v = v > 32767 ? 32767 : v < -32768 ? -32768 : v;
+        r->pcm[i] = (int16_t)(v * master_gain >> 15);
+    }
+}
+
+void stage_music_resume(MusicReserve* r) {
+    int local;
+    if (r->used && requested(r->command))
+        read_packets(NULL, r->used, &local, true);
+    r->used = r->count = 0;
+    stage_music_levels(0, 0);
 }

@@ -16,6 +16,7 @@
 
 #include "naomi_host.h"
 #include "snd.h"
+#include "stage_music.h"
 
 #if defined(MVC2_SDL3) && defined(_WIN32)
 #include "wasapi_win32.h"
@@ -127,8 +128,24 @@ static void devwav_write(const float* s, int frames, int rate) {
 }
 
 #ifdef MVC2_SDL3
-/* on the device's thread, under the stream's lock, as the device asks for more than is queued (a frame late): what
-   is left plays, then its last sample brought down to silence, not cut off */
+/* Under the stream lock. The decoder and game stay on their own threads.
+   Only music already decoded for this track can fill a gap in the mix. */
+static MusicReserve reserve;
+static unsigned rescued;
+
+static int fill_music(SDL_AudioStream* stream, int count) {
+    if (count <= 0 || !stage_music_current(&reserve)) return 0;
+    int n = reserve.count - reserve.used;
+    if (n > count) n = count;
+    const int16_t* pcm = reserve.pcm + reserve.used * CHANNELS;
+    if (!SDL_PutAudioStreamData(stream, pcm, n * CHANNELS * 2)) return 0;
+    reserve.used += n;
+    rescued += n;
+    out_last[0] = pcm[2*n - 2];
+    out_last[1] = pcm[2*n - 1];
+    return n;
+}
+
 static void SDLCALL on_get(void* user, SDL_AudioStream* stream, int additional, int total) {
     int16_t tail[FADE * CHANNELS];
     int i, c;
@@ -137,6 +154,8 @@ static void SDLCALL on_get(void* user, SDL_AudioStream* stream, int additional, 
     if (additional <= 0 || faded) {
         return;
     }
+    int need = (additional + CHANNELS * 2 - 1) / (CHANNELS * 2);
+    if (fill_music(stream, need + SND_RATE / 60) >= need) return;
     for (i = 0; i < FADE; i++) {
         for (c = 0; c < CHANNELS; c++) {
             tail[i * CHANNELS + c] = (int16_t)(out_last[c] * (FADE - 1 - i) / FADE);
@@ -303,6 +322,7 @@ static void close_output(void) {
     }
 #endif
     SDL_DestroyAudioStream(dev);
+    stage_music_resume(&reserve);
     dev = NULL;
 }
 
@@ -388,6 +408,11 @@ int sdl_audio_mode(void) {
 /* each turn of the main loop: exclusive mode left while the game is paused (the menu over it), and while the window
    is away from the front, once its focus has stayed there half a second (the window shows and hides as it starts) */
 void sdl_audio_turn(int paused) {
+    if (paused && dev) {
+        SDL_LockAudioStream(dev);
+        stage_music_resume(&reserve);
+        SDL_UnlockAudioStream(dev);
+    }
 #ifdef EXCLUSIVE
     if (paused != ((held & HELD_PAUSED) != 0)) {
         hold(HELD_PAUSED, paused);
@@ -508,6 +533,9 @@ void sdl_audio_close(void) {
         }
 #ifdef MVC2_SDL3
         close_output();
+        if (rescued || dry > 1 || dropped)
+            host_log("audio: %u music samples per channel used during delays, %d underruns after startup, %d dropped",
+                     rescued, dry > 0 ? dry - 1 : 0, dropped);
         if (devwav != NULL) {
             devwav_header();
             fclose(devwav);
@@ -597,8 +625,26 @@ static double backstop(double frames) {
 void sdl_audio_frame(void) {
     static const int16_t quiet[2 * 4096];
     const int16_t* s;
-    int n = snd_frame(&s), fade = 0;
+    int n, fade = 0;
     double frames, stretch;
+#ifdef MVC2_SDL3
+    if (dev) {
+        SDL_LockAudioStream(dev);
+        /* Top up before mixing if another device period could empty the stream.
+           Keep the usual latency and pitch when rendering keeps up. */
+        frames = queued_frames();
+        if (!faded && frames < target / 2)
+            fill_music(dev, (int)((target - frames) * dev_rate * snd_base_us() / 1e6));
+        if (reserve.used) {
+            in_last[0] = out_last[0];
+            in_last[1] = out_last[1];
+            pos = 0;
+        }
+        stage_music_resume(&reserve);
+        SDL_UnlockAudioStream(dev);
+    }
+#endif
+    n = snd_frame(&s);
     if (n > 0 && snd_enabled()) {
         wav_write(s, n);
     }
@@ -670,6 +716,10 @@ void sdl_audio_frame(void) {
     stretch = stretch > 0.005 ? 0.005 : stretch < -0.005 ? -0.005 : stretch;
     queue(s, n, stretch, fade);
 #ifdef MVC2_SDL3
+    if (!wav) {
+        int volume = snd_volume();
+        stage_music_reserve(&reserve, volume * volume * 32768 / 10000);
+    }
     SDL_UnlockAudioStream(dev);
 #endif
     played++;
