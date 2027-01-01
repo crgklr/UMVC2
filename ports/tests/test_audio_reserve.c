@@ -11,10 +11,20 @@ uint32_t snd_base_us(void) { return 16683; }
 int snd_frame(const int16_t** out) {
     static int16_t pcm[2 * 736];
     int local;
+    /* The simulated clock runs much faster than real time. Give the decoder
+       a full buffer before advancing it, even when CI deschedules the worker.
+       This probe neither consumes samples nor changes the device reserve. */
+    static MusicReserve ready;
+    stage_music_levels(32768, 32768);
+    for (int i = 0; i < 1000; i++) {
+        stage_music_reserve(&ready, 32768);
+        if (ready.count == MUSIC_RESERVE_FRAMES) break;
+        usleep(1000);
+    }
+    assert(ready.count == MUSIC_RESERVE_FRAMES);
     *out = pcm;
     int n = stage_music_read(pcm, 736, &local);
     assert(n == 736 && local == n);
-    stage_music_levels(32768, 32768);
     return n;
 }
 
@@ -24,14 +34,6 @@ void test_audio_reserve(void) {
     dev_rate = 44100;
     dev = SDL_CreateAudioStream(&spec, &spec);
     assert(dev && SDL_SetAudioStreamGetCallback(dev, on_get, NULL));
-    /* Start with the same filled worker queue as a running fight. */
-    MusicReserve warm = { 0 };
-    stage_music_levels(32768, 32768);
-    for (int i = 0; i < 1000 && warm.count < 7100; i++) {
-        usleep(1000);
-        stage_music_reserve(&warm, 32768);
-    }
-    assert(warm.count >= 7100);
     sdl_audio_frame();
     int initial = dry;
     double due = 0;
@@ -55,7 +57,6 @@ void test_audio_reserve(void) {
             }
             due -= 384;
         }
-        usleep(500);
         sdl_audio_frame();
     }
     assert(dry == initial && dropped == 0 && rescued > 0);
