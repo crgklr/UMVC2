@@ -212,6 +212,11 @@ static int spr_put(const NLsprarg* a) {
     nl_tex_use(t);
     s.tex = &t->tex;
     s.palette = nl_palette_base(t, t->palette);
+    /* sprite.c alternates two sets of 384 dynamic tiles, starting at 16.
+       Only the upper left 8, 16 or 32 texels are valid after a reload. */
+    if (a->sprno >= 16 && a->sprno < 16 + 2 * 384 && t->tex.format == RD_PAL4 &&
+        t->tex.width == 32 && t->tex.height == 32 && s.palette >= 16 * 16)
+        s.fighter_tile = (uint8_t)(32 * fabsf(u1 - u0));
     rd_quad(&s, v);
     if (shadow_z > 0.0f) {
         uint32_t black = (uint32_t)(128.0f * trnsl + 0.5f) << 24;

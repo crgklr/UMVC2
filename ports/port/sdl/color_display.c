@@ -1,6 +1,7 @@
 #include "color_display.h"
 
 #include "color_store.h"
+#include "color_shield.h"
 #include "team_roster.h"
 
 #include <string.h>
@@ -61,6 +62,7 @@ void host_color_slot(int slot, int fighter, int index, int banks, const uint16_t
     uint16_t edited[BODY_BANKS * BANK_SIZE];
     memcpy(edited, factory, (size_t)banks * sizeof rows[0].factory);
     color_store_apply(profile, fighter, index, edited, banks);
+    color_shield(fighter, banks, factory, edited);
     for (int bank = 0; bank < banks; ++bank) {
         DisplayBank *row = &rows[bank];
         const uint16_t *base = factory + bank * BANK_SIZE;
@@ -68,10 +70,13 @@ void host_color_slot(int slot, int fighter, int index, int banks, const uint16_t
         if (memcmp(base, design, sizeof row->factory) == 0)
             continue;
         cache_row(row, base, design);
+        /* The win animation copies Thanos's body into the second line.
+           Match only that copy, leaving the native flash frames alone. */
+        if (fighter == PL_THANOS && banks == 1) rows[1] = *row;
     }
 }
 
-/* Silver Samurai cycles the first body row even while standing still.
+/* Silver Samurai, Colossus and Ice-Man cycle the first body row even while standing still.
    Carry each original shade's change in brightness into the matching edited
    swatch. Unedited shades, transparency and unrelated effect rows stay raw. */
 void host_color_shine(int slot, const uint16_t *animated) {
@@ -140,6 +145,8 @@ int host_color_clash(int fighter, int first, int second, int banks,
     memcpy(b, factory_base + second * SLOT_BANKS * BANK_SIZE, size);
     if (use_a) color_store_apply(profile, fighter, first, a, banks);
     if (use_b) color_store_apply(profile, fighter, second, b, banks);
+    color_shield(fighter, banks, factory_base + first * SLOT_BANKS * BANK_SIZE, a);
+    color_shield(fighter, banks, factory_base + second * SLOT_BANKS * BANK_SIZE, b);
     for (int bank = 0; bank < banks; ++bank) {
         for (int i = bank * BANK_SIZE + 1; i < (bank + 1) * BANK_SIZE; ++i) {
             if (((a[i] | b[i]) & ALPHA_MASK) && a[i] != b[i])

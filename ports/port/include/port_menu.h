@@ -11,7 +11,7 @@ enum { HOME_EXIT_GAME = 9 };
 enum { HOST_OPTION_PILLS = 6, HOST_OPTION_COLUMNS = 3 };
 /* the game's OPTION state (Sys->r_no_4) of the host's first page, then of each page after it: OPT_CONTROLS, VIDEO,
    SOUND, NETWORK and the two players' keys (options_host.h), and then COLOR EDIT's */
-enum { HOST_PAGE_FIRST = 5, HOST_PAGE_SOUND = 2, HOST_PAGE_NETWORK = 3, HOST_PAGE_BIND1 = 4, HOST_COLOR_PAGE = 11 };
+enum { HOST_PAGE_FIRST = 5, HOST_PAGE_VIDEO = 1, HOST_PAGE_SOUND = 2, HOST_PAGE_NETWORK = 3, HOST_PAGE_BIND1 = 4, HOST_COLOR_PAGE = 11 };
 enum { NAV_ROOT, NAV_RULES, NAV_EXIT };   /* NAV_RULES: a mode's own page. NAV_EXIT: EXIT THE GAME? over the root */
 /* The choices of a mode's page. Only HOME_ARCADE's has the shop. */
 enum { CHOICE_ORIGINAL, CHOICE_ULTIMATE, CHOICE_SECRET };

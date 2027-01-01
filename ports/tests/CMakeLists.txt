@@ -48,6 +48,10 @@ target_include_directories(test_disc_type PRIVATE ${PORT}/include ${PORT}/render
 target_link_libraries(test_disc_type PRIVATE m)
 add_test(NAME L06_disc_type COMMAND test_disc_type)
 
+add_executable(test_sprite_filter test_sprite_filter.c ${PORT}/render/sprite_filter.c)
+target_include_directories(test_sprite_filter PRIVATE ${PORT}/render)
+add_test(NAME sprite_filter COMMAND test_sprite_filter)
+
 add_executable(test_title_background test_title_background.c ${PORT}/render/rd.c)
 target_include_directories(test_title_background PRIVATE ${PORT}/include ${PORT}/render)
 target_link_libraries(test_title_background PRIVATE m)

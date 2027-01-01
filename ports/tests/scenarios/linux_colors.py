@@ -146,7 +146,7 @@ def locked(install, disc, root, seed):
     # Inspect both locked list entries, then repeat in the switch dialog.
     sequence = ("982:start,995:up,1010:b4,1050:up,1065:confirm,1100:down,1115:down,1130:b4,"
                 "1160:change,1180:left,1200:confirm,1240:left,1260:start,1300:b5")
-    run_case(folder, disc, seed, sequence, 1350, (990, 1040, 1090, 1140, 1190, 1220, 1280, 1320), MVC2_UNLOCK="1")
+    run_case(folder, disc, seed, sequence, 1350, (990, 1040, 1090, 1140, 1190, 1220, 1280, 1320), MVC2_UNLOCK="0")
     roster = region(folder, 990, HEADER)
     for frame in (1040, 1090):
         assert region(folder, frame, HEADER) == roster, f"Locked color opened the editor at {frame}"
@@ -160,7 +160,17 @@ def locked(install, disc, root, seed):
         assert notice(region(folder, frame, FOOTER)), f"The switch dialog did not report a locked color at {frame}"
     assert region(folder, 1320, HEADER) == normal, "Back did not keep the editable standard color"
     assert not design_file(folder).exists(), "A temporary unlock wrote a palette override"
-    print("Colors 05 and 06 remained locked with MVC2_UNLOCK=1, in the roster and color switch.", flush=True)
+    print("Colors 05 and 06 remained locked with MVC2_UNLOCK=0, in the roster and color switch.", flush=True)
+
+
+def unlocked(install, disc, root, seed):
+    for index, path in ((5, "995:up"), (4, "995:up,1010:up")):
+        folder = setup(install, root, seed, f"unlock-{index}")
+        sequence = f"982:start,{path},1030:b4,1070:b4,1100:right,1130:start,1170:save"
+        run_case(folder, disc, seed, sequence, 1210, (), MVC2_UNLOCK="1")
+        changes = json.loads(design_file(folder).read_text())["changes"]
+        assert len(changes) == 1 and changes[0][:3] == ["A1", 0, index], changes
+    print("Unlock All enabled edits to 05 and 06 without changing the VMU.", flush=True)
 
 
 def retry(install, disc, root, seed):
@@ -222,7 +232,7 @@ def main():
         seed = new_card(install, disc, root)
         editor(install, disc, root, seed)
         if args.extended:
-            for case in (reopen, compare, restore, cancel_and_discard, locked, retry, second_bank):
+            for case in (reopen, compare, restore, cancel_and_discard, locked, unlocked, retry, second_bank):
                 case(install, disc, root, seed)
 
 

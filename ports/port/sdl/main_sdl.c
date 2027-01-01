@@ -26,6 +26,7 @@
 #include "rd.h"
 #ifdef MVC2_SDL3
 #include "rd_gpu.h"
+#include "sprite_filter.h"
 #include "gl_sdl.h"
 #include "rd_gl1.h"
 #endif
@@ -1067,6 +1068,8 @@ void view_settings(void) {
             view_sprites = i;
         }
     }
+    sprite_filter_set(config_get("sprite_filter"), config_on("sprite_smoothing") == 1,
+                      config_on("sprite_sharpen") == 1);
     view_grid = grid == NULL || strcmp(grid, "object") != 0;
     view_hud = RD_HUD_ARCADE;
     for (i = 0; i < (int)(sizeof hud_names / sizeof hud_names[0]); i++) {

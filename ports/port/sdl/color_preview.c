@@ -1,4 +1,5 @@
 #include "color_preview.h"
+#include "color_shield.h"
 
 #include "fighter.h"
 #include "naomi_host.h"
@@ -200,19 +201,26 @@ static int max_int(int a, int b) {
     return a > b ? a : b;
 }
 
-static int read_pose(ColorPreview *cache, Bytes cells, Bytes sprite) {
+static int read_pose_at(ColorPreview *cache, Bytes cells, Bytes sprite, int x, int y) {
     if (sprite.size < 2)
         return 0;
     size_t count = le16(sprite.data);
     if (!count || count > MAX_PARTS || count > (sprite.size - 2) / 8)
         return 0;
-    cache->parts = calloc(count, sizeof *cache->parts);
-    if (!cache->parts)
-        return 0;
-    cache->count = count;
-
-    int x = 0, y = 0;
     int left = INT_MAX, right = INT_MIN, top = INT_MAX, bottom = INT_MIN;
+    if (cache->count) {
+        left = cache->x;
+        right = left + cache->w - 1;
+        top = cache->y;
+        bottom = top + cache->h - 1;
+    }
+    if (cache->count + count > MAX_PARTS) return 0;
+    SpritePart *parts = calloc(cache->count + count, sizeof *parts);
+    if (!parts) return 0;
+    if (cache->count) memcpy(parts + count, cache->parts, cache->count * sizeof *parts);
+    free(cache->parts);
+    cache->parts = parts;
+    cache->count += count;
     for (size_t i = 0; i < count; ++i) {
         const uint8_t *data = sprite.data + 2 + 8 * i;
         SpritePart *part = &cache->parts[i];
@@ -240,6 +248,24 @@ static int read_pose(ColorPreview *cache, Bytes cells, Bytes sprite) {
     cache->w = right - left + 1;
     cache->h = bottom - top + 1;
     return 1;
+}
+
+/* shl0b_00_frame_set attaches the shield to the standing frame via
+   cg_rival and the effect position table, using animation group 26. */
+static int read_shield(Bytes positions, const uint8_t *stance) {
+    size_t row = le16(stance + 16) * 16;
+    if (!row || row + 16 > positions.size) return 0;
+    const uint8_t *anchor = positions.data + row;
+    Bytes anim = preview.animation;
+    size_t group = 0x100 + 26 * 4;
+    if (group + 4 > anim.size) return 0;
+    size_t entry = le32(anim.data + group);
+    if (entry > anim.size || anim.size - entry < 4u * (anchor[6] + 1)) return 0;
+    size_t frame = le32(anim.data + entry + 4 * anchor[6]);
+    if (frame > anim.size || anim.size - frame < FRAME_BYTES * (anchor[7] + 1u)) return 0;
+    unsigned sprite = le32(anim.data + frame + FRAME_BYTES * anchor[7] + 4) & SPRITE_MASK;
+    return read_pose_at(&preview, preview.cells, record(preview.sprites, sprite),
+                        signed_le16(anchor), signed_le16(anchor + 2));
 }
 
 /* The two feet have different depths. Marrow's back foot ends five
@@ -293,7 +319,10 @@ static int read_fighter(Bytes file, int fighter) {
     if (!standing_frame(preview.animation, fighter, &first_frame))
         return 0;
     unsigned standing = le32(preview.animation.data + first_frame + 4) & SPRITE_MASK;
-    if (!read_pose(&preview, preview.cells, record(preview.sprites, standing)))
+    if (!read_pose_at(&preview, preview.cells, record(preview.sprites, standing), 0, 0))
+        return 0;
+    if (fighter == PL_CAPTAIN_AMERICA &&
+        !read_shield(slice(file, le32(file.data + 16), animation), preview.animation.data + first_frame))
         return 0;
     measure_stance();
     preview.image = malloc((size_t)preview.w * (size_t)preview.h * sizeof *preview.image);
@@ -383,12 +412,23 @@ static uint32_t over(uint32_t fg, uint32_t bg) {
     return result;
 }
 
+static const uint16_t *resolve_body(const uint16_t *body, uint16_t *linked) {
+    const uint16_t *base = preview.colors[preview.index];
+    if (!body) return base;
+    if (preview.fighter != PL_CAPTAIN_AMERICA || preview.banks != 2) return body;
+    memcpy(linked, body, 2 * BANK_ENTRIES * sizeof *body);
+    color_shield(preview.fighter, preview.banks, base, linked);
+    return linked;
+}
+
 static void compose_pose(const uint16_t *body) {
+    uint16_t linked[BODY_BANKS * BANK_ENTRIES];
+    body = resolve_body(body, linked);
     uint32_t palette[PALETTE_ENTRIES];
     const uint16_t *factory = preview.colors[preview.index];
     for (int i = 0; i < PALETTE_ENTRIES; ++i) {
         uint16_t color = factory[i];
-        if (body && i < preview.banks * BANK_ENTRIES)
+        if (i < preview.banks * BANK_ENTRIES)
             color = (uint16_t)((color & ALPHA_MASK) | (body[i] & RGB_MASK));
         palette[i] = i % BANK_ENTRIES ? argb4444(color) : 0;
     }
@@ -619,7 +659,7 @@ static int select_mask(const uint16_t *native, uint8_t *mask) {
                     fit_pose(&preview, &shape, native, factory, &fit, mask);
                 } else {
                     ColorPreview candidate = {0};
-                    if (read_pose(&candidate, preview.cells, record(preview.sprites, sprite)))
+                    if (read_pose_at(&candidate, preview.cells, record(preview.sprites, sprite), 0, 0))
                         fit_pose(&candidate, &shape, native, factory, &fit, mask);
                     free_pose(&candidate);
                 }
@@ -636,8 +676,8 @@ static int select_mask(const uint16_t *native, uint8_t *mask) {
 int color_preview_recolor(uint16_t *argb1555, const uint16_t *body) {
     if (!argb1555 || !preview.image)
         return 0;
-    if (!body)
-        body = preview.colors[preview.index];
+    uint16_t linked[BODY_BANKS * BANK_ENTRIES];
+    body = resolve_body(body, linked);
     const uint16_t *chosen = preview.colors[preview.index];
     unsigned replacement[BODY_BANKS * BANK_ENTRIES];
     int entries = preview.banks * BANK_ENTRIES, differs = 0;

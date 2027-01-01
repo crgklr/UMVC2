@@ -402,7 +402,7 @@ static void host_root_draw( PLAYER_WORK *w )
 /* Each page's rows sit on a gentle arc, the middle one furthest left as on the disc's own pages: the middle row's heading at
    x, the rows' pitch, how far the first and last are pushed right, and the width of every heading's plate. */
 static const struct { Float y, pitch, x, bow, plate ; } layout[3] = {
-	{ 0, 0, 0, 0, 0 }, { 239.0f, 34.0f, 252.0f, 50.0f, 163.0f },
+	{ 0, 0, 0, 0, 0 }, { 236.0f, 25.0f, 252.0f, 50.0f, 163.0f },
 	{ 236.0f, 56.0f, 275.0f, 26.0f, 163.0f }
 } ;
 /* the rainbow of the headings, bright enough for the plates' dark grey: cyan to yellow */
@@ -489,6 +489,7 @@ static void host_row_at( int page, int row, int n, Float *x, Float *y, int *hue 
 	Float mid = ( n - 1 ) * 0.5f, t = mid > 0.0f ? ( row - mid ) / mid : 0.0f ;
 
 	*x = layout[page].x + layout[page].bow * t * t ;
+	if( page == HOST_PAGE_VIDEO && row < 2 ) *x += 14.0f * ( 2 - row ) ;
 	*y = layout[page].y + layout[page].pitch * ( row - mid ) ;
 	*hue = n > 1 ? ( row * 6 + ( n - 1 ) / 2 ) / ( n - 1 ) : 0 ;
 }

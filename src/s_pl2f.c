@@ -4,9 +4,6 @@
 #include "pl_char.h"
 #include "pl_color.h"
 #include "pl2f_def.h"
-#if defined(HOST_PORT) && defined(TARGET_DC)
-#include "color_display.h"
-#endif
 
 /* elem_timer as a word of the local work, the way elem_k_set hands it to Timer_Gauge_Set */
 #define TM_ELEM		6
@@ -428,9 +425,6 @@ static void flash_ck( PLAYER_WORK *pl_w )
 static void flash_color( PLAYER_WORK *pl_w, Uint32 base )
 {
 	ef_color_set( pl_w, 0, pl_w->pl_color * 8 + base + pl_w->tlocal[FL_COL] ++, 1 ) ;
-#if defined(HOST_PORT) && defined(TARGET_DC)
-	host_color_shine( pl_w->work_no, col_work[pl_w->col_no].col ) ;
-#endif
 }
 
 /* for each attack: its number, strength, animation and move */

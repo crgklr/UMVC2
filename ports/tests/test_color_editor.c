@@ -45,6 +45,22 @@ static void choose(int index) {
     CHECK(state.screen == COLOR_EDIT && state.index == index);
 }
 
+static void linked_shield(void) {
+    begin(1);
+    choose(0);
+    state.fighter = 11;
+    state.draft[1] = 0xf198;
+    CHECK(editor_shade(&state, 17) == 0x8198 && state.draft[17] == 0x8fff);
+    press(ACT_UP);
+    press(ACT_RIGHT);
+    press(ACT_DOWN);
+    press(ACT_CONFIRM);
+    press(ACT_RIGHT);
+    CHECK(state.draft[17] == 0x8298);
+    press(ACT_BACK);
+    CHECK(state.draft[17] == 0x8fff && editor_shade(&state, 17) == 0x8198);
+}
+
 static void access_and_release(void) {
     const int expected[] = {0, 2, 4, 1, 3, 5};
     for (int i = 0; i < 6; ++i) {
@@ -273,6 +289,7 @@ int main(void) {
         factory[i][17] = 0x8FFF;
     }
     CHECK(color_store_load("test.json"));
+    linked_shield();
     access_and_release();
     rgb_and_banks();
     cursor_tools();

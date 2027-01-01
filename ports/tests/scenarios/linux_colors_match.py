@@ -207,29 +207,22 @@ def mirror(install, disc, root, symbols, seed, p1, p1_state):
     print("Mirror back let P2 select color 03 and kept P1's custom sprite and the VMU.", flush=True)
 
 
-def borrowed(install, disc, root, symbols, seed):
-    # With a new card, Unlock All permits selecting 05 but leaves its design locked.
-    # Give P1 a stored pink design for 05. Have P2 copy the *factory* 05 into 01.
-    folder = root / "borrowed"
+def unlocked(install, disc, root, symbols, seed):
+    # Unlock All makes the saved design on 05 available for mirror checks.
+    folder = root / "unlocked"
     prepare(install, folder, seed)
-    with (disc / f"PL{RUBY_HEART:02X}_DAT.BIN").open("rb") as data:
-        data.seek(8)
-        base = struct.unpack("<I", data.read(4))[0]
-        data.seek(base + 4 * 256)
-        factory = struct.unpack("<16H", data.read(32))
-    changes = [["A1", RUBY_HEART, i, 0, k, c & 0xfff if i == 0 else 0xf0c]
-               for i in (0, 4) for k, c in enumerate(factory) if k and c >> 12]
+    changes = [["A1", RUBY_HEART, i, 0, k, 0xf0c] for i in (0, 4) for k in range(1, 16)]
     path = folder / "umvc2_colors.json"
     path.write_text(json.dumps({"version": 1, "changes": changes}), encoding="ascii")
     before = path.read_bytes()
     script = PREPARE.replace("1120:b1", "1120:b3") + "1200:p2back,1235:p2b2," + PICKS
-    play(folder, disc, script, 1300, (BEFORE,), MVC2_TEST_PADS="2", MVC2_UNLOCK="1",
+    play(folder, disc, script, 1300, (1130, BEFORE), MVC2_TEST_PADS="2", MVC2_UNLOCK="1",
          MVC2_STATE_MIN="all", MVC2_STATE_DUMP=f"{BEFORE},{REPICK}")
     ruby_colors(snapshot(folder, BEFORE, symbols), (4, 0))
     ruby_colors(snapshot(folder, REPICK, symbols), (4, 2))
-    assert select_pixels(folder, BEFORE, 0) < 64
+    assert select_pixels(folder, 1130, 0) > 5000 and select_pixels(folder, BEFORE, 1) > 5000
     assert path.read_bytes() == before and (folder / "savegame.bin").read_bytes() == seed.read_bytes()
-    print("Borrowed 05 used its factory look. P2 could repick after copying that look into 01.", flush=True)
+    print("Unlock All applied custom 05. P2 could repick after matching that design with 01.", flush=True)
 
 
 def reorder(install, disc, root, symbols, seed):
@@ -299,7 +292,7 @@ def main():
         seed = new_card(install, disc, root)
         p1, p1_state = controls(install, disc, root, symbols, seed)
         mirror(install, disc, root, symbols, seed, p1, p1_state)
-        borrowed(install, disc, root, symbols, seed)
+        unlocked(install, disc, root, symbols, seed)
         reorder(install, disc, root, symbols, seed)
         training(install, disc, root, symbols, seed)
 

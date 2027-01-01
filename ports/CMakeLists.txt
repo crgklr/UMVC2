@@ -203,7 +203,7 @@ if(MVC2_GAMEZ)
 endif()
 set(HOST_SOURCES ${PORT}/render/rd_soft.c)
 if(MVC2_SDL3)
-    list(APPEND HOST_SOURCES ${PORT}/render/rd_gpu.c)
+    list(APPEND HOST_SOURCES ${PORT}/render/rd_gpu.c ${PORT}/render/sprite_filter.c)
 endif()
 if(WIN32)
     set(SYS_SOURCES ${PORT}/sys/coro_win32.c ${PORT}/sys/divzero_win32.c)
@@ -594,7 +594,8 @@ function(mvc2_executable TARGET)
     target_sources(${TARGET} PRIVATE ${PORT}/sdl/color_store.c ${PORT}/sdl/color_preview.c
                    ${PORT}/sdl/color_display.c ${PORT}/sdl/color_editor.c ${PORT}/sdl/color_ui.c
                    ${PORT}/sdl/color_portrait.c ${PORT}/sdl/color_pick.c)
-    set_source_files_properties(${PORT}/sdl/color_store.c ${PORT}/sdl/color_preview.c ${PORT}/sdl/color_portrait.c
+    set_source_files_properties(${PORT}/sdl/color_display.c ${PORT}/sdl/color_editor.c
+                                ${PORT}/sdl/color_store.c ${PORT}/sdl/color_preview.c ${PORT}/sdl/color_portrait.c
                                 PROPERTIES INCLUDE_DIRECTORIES ${GAME}/include)
     # Keep the worker outside the simulation and restart spans.
     if(WIN32)

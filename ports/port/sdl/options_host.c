@@ -227,8 +227,7 @@ static void change_effects(int way) {
     stage_audio_set_se_enabled(effects_on());
 }
 
-/* GAME OPTION's UNLOCK ALL: kept, and in force at once. Nothing reads host_unlock but the selection screens, and no menu
-   can be up while netplay holds it. */
+/* Apply GAME OPTION's UNLOCK ALL to local selection and Color Edit without writing to the VMU. */
 int host_opt_unlock(void) {
     return unlock_saved();
 }
@@ -256,7 +255,38 @@ static void queue(void (*fn)(int, int), int a, int b) {
     }
 }
 
-enum { C_RENDERER, C_PICTURE, C_SPRITES, C_HUD, C_FULL, C_SCALING, C_OUTPUT, C_MODE, C_VOLUME, C_EFFECTS, C_STAGES, C_NETMODE, C_DELAY };
+static const char *const filters[] = {"off", "scalefx", "xbr", "omniscale"};
+enum { FILTER_COUNT = sizeof filters / sizeof filters[0] };
+
+static int filter_index(void) {
+    const char *name = config_get("sprite_filter");
+    for (int i = 1; name && i < FILTER_COUNT; ++i)
+        if (!strcmp(name, filters[i])) return i;
+    return 0;
+}
+
+static void set_filter(const char *key, const char *value) {
+    config_set(key, value);
+#ifdef MVC2_SDL3
+    view_settings();
+#endif
+}
+
+static void change_filter(int way) {
+    set_filter("sprite_filter", filters[(filter_index() + way + FILTER_COUNT) % FILTER_COUNT]);
+}
+
+static void change_smooth(int way) {
+    (void)way;
+    set_filter("sprite_smoothing", config_on("sprite_smoothing") == 1 ? "off" : "on");
+}
+
+static void change_sharpen(int way) {
+    (void)way;
+    set_filter("sprite_sharpen", config_on("sprite_sharpen") == 1 ? "off" : "on");
+}
+
+enum { C_RENDERER, C_PICTURE, C_SPRITES, C_FILTER, C_SMOOTH, C_SHARPEN, C_HUD, C_FULL, C_SCALING, C_OUTPUT, C_MODE, C_VOLUME, C_EFFECTS, C_STAGES, C_NETMODE, C_DELAY };
 
 #ifdef MVC2_NETPLAY
 static void change_netmode(int way);
@@ -265,7 +295,8 @@ static void change_delay(int way);
 
 static void do_change(int a, int way) {
     static void (*const changes[])(int) = {
-        change_renderer, change_picture, change_sprites, change_hud, change_full, change_scaling,
+        change_renderer, change_picture, change_sprites, change_filter, change_smooth, change_sharpen,
+        change_hud, change_full, change_scaling,
         change_output, change_mode, change_volume, change_effects, change_stages,
 #ifdef MVC2_NETPLAY
         change_netmode, change_delay,
@@ -417,6 +448,26 @@ static const char* v_hud(char* buf, size_t size) {
 
 static int off_gpu(void) {
     return !renderer_gpu();
+}
+
+static int off_filter(void) {
+    return off_gpu() || !filter_index();
+}
+
+static const char* v_filter(char* buf, size_t size) {
+    snprintf(buf, size, "%s", filters[filter_index()]);
+    UPPER(buf);
+    return buf;
+}
+
+static const char* v_smooth(char* buf, size_t size) {
+    snprintf(buf, size, "%s", config_on("sprite_smoothing") == 1 ? "ON" : "OFF");
+    return buf;
+}
+
+static const char* v_sharpen(char* buf, size_t size) {
+    snprintf(buf, size, "%s", config_on("sprite_sharpen") == 1 ? "ON" : "OFF");
+    return buf;
 }
 
 static const char* v_full(char* buf, size_t size) {
@@ -606,6 +657,9 @@ static const ROW video_rows[] = {
     { "RENDERER", v_renderer, C_RENDERER, 0, NULL, NULL, "CHOOSE HOW THE PICTURE IS DRAWN.", "GPU|OPENGL|SOFTWARE" },
     { "RESOLUTION", v_picture, C_PICTURE, 0, NULL, NULL, "SET THE INTERNAL RESOLUTION." },
     { "SPRITES", v_sprites, C_SPRITES, 0, NULL, off_gpu, "HOW SPRITES ARE SCALED. GPU ONLY." },
+    { "SPRITE FILTER", v_filter, C_FILTER, 0, NULL, off_gpu, "FILTER FIGHTERS ONLY. STAGES AND HUD STAY THE SAME." },
+    { "SMOOTHING", v_smooth, C_SMOOTH, 0, NULL, off_filter, "SOFTEN FILTERED SPRITE EDGES.", "OFF|ON" },
+    { "SHARPEN", v_sharpen, C_SHARPEN, 0, NULL, off_filter, "INCREASE CONTRAST IN FILTERED SPRITES.", "OFF|ON" },
     { "HUD FILTER", v_hud, C_HUD, 0, NULL, off_gpu, "HOW THE GAUGES AND TIMER ARE DRAWN. GPU ONLY.", "ARCADE|SMOOTH|SHARP" },
     { "FULL SCREEN", v_full, C_FULL, 0, NULL, NULL, "ALT+ENTER OR F11 TOO.", "OFF|DESKTOP|EXCLUSIVE" },
     { "SCALING", v_scaling, C_SCALING, 0, NULL, NULL, "FIT, USE WHOLE PIXELS OR STRETCH TO FILL." },
@@ -1152,7 +1206,10 @@ const char* host_opt_note(int page, int row) {
     if (r[row].value == v_renderer && renderer_note != NULL) {
         return renderer_note;
     }
-    if (r[row].off != NULL && r[row].off() && r[row].off == off_gpu) {
+    if (r[row].off == off_filter && off_filter()) {
+        return off_gpu() ? "GPU RENDERER ONLY" : "SELECT A SPRITE FILTER FIRST";
+    }
+    if (r[row].off == off_gpu && off_gpu()) {
         return "GPU RENDERER ONLY";
     }
     return NULL;

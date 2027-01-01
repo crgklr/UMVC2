@@ -192,6 +192,29 @@ static void test_shine(void) {
     expect_untouched(dest, raw);
 }
 
+static void test_companions(void) {
+    uint16_t raw[PALETTE_SIZE], dest[PALETTE_SIZE];
+    paint(raw, 0xcccc);
+    delta_count = 0;
+    host_color_clear();
+    edit(PL_CAPTAIN_AMERICA, 0, 1, 0x0123);
+    edit(PL_CAPTAIN_AMERICA, 0, 5, 0x0456);
+    edit(PL_CAPTAIN_AMERICA, 0, 21, 0x0789);
+    host_color_slot(0, PL_CAPTAIN_AMERICA, 0, 2, factory, 0);
+    set_bank(raw, 0, 1, factory + BANK_SIZE);
+    CHECK(host_color_render(dest, raw));
+    CHECK(dest[work_row(0, 1) + 1] == 0xc123);
+    CHECK(dest[work_row(0, 1) + 5] == 0xf789);
+
+    edit(PL_THANOS, 2, 1, 0x0321);
+    host_color_slot(1, PL_THANOS, 2, 1, factory, 0);
+    set_bank(raw, 1, 1, factory);
+    set_bank(raw, 1, 2, factory);
+    CHECK(host_color_render(dest, raw));
+    CHECK(dest[work_row(1, 1) + 1] == 0x9321);
+    CHECK(dest[work_row(1, 2) + 1] == factory[1]);
+}
+
 static void test_clash(void) {
     uint16_t colors[6 * FACTORY_STRIDE] = {0};
     uint16_t *first = colors + FACTORY_STRIDE, *second = colors + 5 * FACTORY_STRIDE;
@@ -239,6 +262,7 @@ int main(void) {
     test_slots();
     test_native_effects();
     test_shine();
+    test_companions();
     test_clash();
     puts("Color Edit display: ok");
     return 0;

@@ -41,6 +41,7 @@ int editor_action(int index);
 int editor_unlocked(const ColorEditor *e, int index);
 int editor_dirty(const ColorEditor *e);
 int editor_offset(const ColorEditor *e);
+uint16_t editor_shade(const ColorEditor *e, int offset);
 int editor_players(ColorEditor *e, unsigned p1, unsigned p2, int last, int *player);
 int editor_step(ColorEditor *e, unsigned keys);  /* native menu sound, 0 for silence */
 

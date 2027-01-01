@@ -1,6 +1,7 @@
 /* A local draft. Game palettes, unlocks and the VMU are never edited here. */
 #include <string.h>
 #include "color_editor.h"
+#include "color_shield.h"
 #include "color_preview.h"
 #include "color_store.h"
 
@@ -31,6 +32,10 @@ int editor_dirty(const ColorEditor *e) {
 
 int editor_offset(const ColorEditor *e) {
     return e->bank * 16 + e->swatch;
+}
+
+uint16_t editor_shade(const ColorEditor *e, int offset) {
+    return shield_swatch(e->fighter, e->banks, e->factory, e->draft, offset);
 }
 
 static void message(ColorEditor *e, const char *notice) {
@@ -134,12 +139,12 @@ static int tool(ColorEditor *e, int id) {
     case TOOL_COPY:
         if (!(*value & 0xF000)) return reject(e, "TRANSPARENT SWATCH.");
         e->copied = 1;
-        e->clipboard = *value & 0xFFF;
+        e->clipboard = editor_shade(e, editor_offset(e)) & 0xFFF;
         message(e, "SHADE COPIED. CHOOSE A SWATCH AND PASTE.");
         break;
     case TOOL_PASTE:
         if (!(*value & 0xF000)) return reject(e, "TRANSPARENT SWATCH.");
-        if ((*value & 0xFFF) != e->clipboard) {
+        if ((editor_shade(e, editor_offset(e)) & 0xFFF) != e->clipboard) {
             remember(e);
             *value = (*value & 0xF000) | e->clipboard;
         }
@@ -184,11 +189,14 @@ static int adjust(ColorEditor *e, unsigned on, int dx, int dy) {
     }
     if (dy) e->channel = (e->channel + dy + 4) % 4;
     else if (dx) {
+        uint16_t shade = editor_shade(e, editor_offset(e));
+        uint16_t next = shade;
         for (int i = 0; i < 3; ++i) {
             if (e->channel != 3 && e->channel != i) continue;
-            int shift = 8 - 4 * i, v = ((*value >> shift) & 15) + dx;
-            if (v >= 0 && v <= 15) *value = (*value & ~(15 << shift)) | (v << shift);
+            int shift = 8 - 4 * i, v = ((shade >> shift) & 15) + dx;
+            if (v >= 0 && v <= 15) next = (next & ~(15 << shift)) | (v << shift);
         }
+        if (next != shade) *value = next;
     }
     return dx || dy ? MOVE : 0;
 }

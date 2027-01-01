@@ -70,6 +70,7 @@ typedef struct {
     uint8_t origin;         /* what drew it (RD_SCENE...) */
     const RD_TEXTURE* tex;
     uint16_t palette;       /* the first entry the texels index */
+    uint8_t fighter_tile;   /* drawn side of a player tile, excluding padding */
 } RD_STATE;
 
 extern uint32_t rd_palette[1024];

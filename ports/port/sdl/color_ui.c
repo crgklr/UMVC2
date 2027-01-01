@@ -600,7 +600,8 @@ static uint32_t shade(uint16_t value) {
 
 static void swatches(void) {
     char s[40];
-    snprintf(s, sizeof s, "BANK %d / %d", edit.bank + 1, edit.banks);
+    if (edit.fighter == 11 && edit.bank) snprintf(s, sizeof s, "SHIELD 2 / 2");
+    else snprintf(s, sizeof s, "BANK %d / %d", edit.bank + 1, edit.banks);
     int bank = edit.row == ROW_BANK;
     plate(482, 91, 152, 28, bank ? SELECTED : edit.banks > 1 ? STEEL : VALUE);
     label(558, 105, 122, 14, bank ? GOLD : WHITE, s);
@@ -610,7 +611,7 @@ static void swatches(void) {
     for (int i = 0; i < 15; ++i) {
         int x = 486 + i%5 * 67, y = 130 + i/5 * 41;
         int offset = edit.bank * 16 + i + 1;
-        uint16_t v = edit.draft[offset];
+        uint16_t v = editor_shade(&edit, offset);
         int current = i + 1 == edit.swatch;
         uint32_t c = v & 0xF000 ? shade(v) : INK;
         box(x-2, y-2, 60, 34, INK);
@@ -625,7 +626,7 @@ static void swatches(void) {
         snprintf(s, sizeof s, "%02d", i + 1);
         label(x+12, y+21, 20, 10, current ? GOLD : WHITE, s);
         if (!(v & 0xF000)) label(x+32, y+9, 44, 10, FAINT, "LOCK");
-        if (v != edit.saved[offset]) {
+        if (edit.draft[offset] != edit.saved[offset]) {
             box(x+46, y+3, 8, 8, INK);
             box(x+47, y+4, 6, 6, GOLD);
         }
@@ -635,7 +636,7 @@ static void swatches(void) {
 static void meters(void) {
     static const char *const channel[] = {"R", "G", "B", "ALL"};
     static const uint32_t lights[] = {0xFFFF3558, 0xFF2AE46E, 0xFF398FFF};
-    int value = edit.draft[editor_offset(&edit)];
+    int value = editor_shade(&edit, editor_offset(&edit));
     for (int i = 0; i < 4; ++i) {
         int active = edit.screen == COLOR_RGB && edit.channel == i;
         int y = 267 + i*29;
@@ -728,7 +729,7 @@ static void editing_page(void) {
         } else if (edit.row == ROW_BANK) {
             verb = "BANK";
             help = "LEFT / RIGHT  CHANGE BANK";
-        } else if (edit.bank && (edit.fighter == 11 || edit.fighter == 45 || edit.fighter == 52)) {
+        } else if (edit.bank && (edit.fighter == 45 || edit.fighter == 52)) {
             help = "THIS BANK APPEARS IN OTHER POSES.";
         }
         Hint hints[4] = {{ACT_CONFIRM, verb}, {ACT_BACK, "BACK"}};

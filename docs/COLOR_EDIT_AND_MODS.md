@@ -59,13 +59,12 @@ loads the edited color 03. Assist 1 (A1) picks color 05 when available. A1 and A
 After picking the fighter, choose α, β or γ as the assist type.
 
 - **Locked colors.** Assist 1 and Assist 2 request colors 05 and 06. A locked match input falls back to
-  03 or 04 before the game resolves duplicate colors. The editor requires actual Secret Factor purchases,
-  even with Unlock All enabled. Designs remain in the file when their original colors become locked.
+  03 or 04 before the game resolves duplicate colors. Unlock All enables both extra colors in Color Edit and local
+  play outside Arcade Original. Turning it off preserves designs and restores the normal purchase checks.
 - **Mirror matches.** The second player sees **Same Colors** if different numbers give identical body
   palettes. Confirm restores the original appearance for that number. If the first design is itself a
   copy of the second factory palette, **Both Original** offers the two original looks. Back reopens
-  selection before that pick is committed. Temporary colors still take part in comparisons with their
-  factory appearance. Repeat keeps the agreed looks. A new opponent restores the winner's design and
+  selection before that pick is committed. A temporarily unlocked color participates with its saved design. Repeat keeps the agreed looks. A new opponent restores the winner's design and
   triggers a fresh comparison. A Training dummy uses the human player's controls.
 - **Local play.** Designs follow a fighter through order changes, tags and assists. Arcade CPU opponents,
   demos and online matches use the factory palettes. Ordinary picks require no extra confirmation.
@@ -120,8 +119,10 @@ In the USA disc's opening idle frames, Blackheart is tallest at 176 rows and Jug
    bank and index in the normal view and whenever the game restores it. [pl_char.c](../src/pl_char.c)
    changes the palette source for Zangief, Sakura, Jin and SonSon. [Hayato](../src/s_pl12.c) temporarily
    replaces rows and [sprite.c](../src/sprite.c) darkens colors during supers. Preserve transformations
-   and visual cues, then verify that custom colors return. Silver Samurai cycles armor colors even
-   while idle. Apply the original per-channel brightness changes to the edited shades on each frame.
+   and visual cues, then verify that custom colors return. Silver Samurai, Ice-Man and Colossus cycle colors even
+   while idle. Apply their per-channel changes to the edited shades on each frame. Captain America's
+   shield uses bank 2. The matching suit shades apply unless that shield swatch has its own edit.
+   Thanos's victory animation copies his first palette row into the second.
    Keep projectiles, the HUD, the stage and the opponent unaffected. [Character portraits](../src/ef05.c) use separate assets.
 5. **Storage.** [color_store.c](../ports/port/sdl/color_store.c) stores version 1 in
    `umvc2_colors.json`, beside `umvc2.cfg`. A change is a six-item array with profile, fighter, resolved

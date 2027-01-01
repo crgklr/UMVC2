@@ -15,6 +15,7 @@
 #include "rd_gpu_shaders.h"
 #include "rd_list.h"
 #include "rd_texel.h"
+#include "sprite_filter.h"
 
 #if defined(__GNUC__) && defined(__i386__)
 #pragma GCC target("sse2", "fpmath=sse")
@@ -107,6 +108,7 @@ static int exact_edges;     /* rd_soft.c's own edges (rd_gpu.hlsl's EXACT_EDGES)
 static int layers_env;      /* MVC2_GPULAYERS */
 static int fog_on;
 static SDL_GPUTexture* state_tex[RD_MAX_STATES];
+static const RD_TEXTURE* sampled[RD_MAX_STATES];
 
 /* rd_gpu_view's: the frame drawn at scale times the game's size (frame_w by frame_h), then filtered to out_w by out_h
    (0: not) */
@@ -817,6 +819,7 @@ void rd_gpu_quit(void) {
     SDL_GPUGraphicsPipeline** p = &pipes[0][0][0][0];
     size_t i;
     wait_flight(0), wait_flight(1);
+    sprite_filter_clear();
     for (i = 0; i < (size_t)ngtex; i++) {
         SDL_ReleaseGPUTexture(dev, gtex[i].g);
     }
@@ -2163,7 +2166,7 @@ static int build(float* zscale) {
     return n;
 }
 
-static void draw_values(DRAW* d, const RD_STATE* s, int list, int mode) {
+static void draw_values(DRAW* d, const RD_STATE* s, const RD_TEXTURE* tex, int list, int mode) {
     static const float bias[16] = { 0, -4, -2, -1 };
     memset(d, 0, sizeof *d);
     d->mode = mode;
@@ -2173,11 +2176,14 @@ static void draw_values(DRAW* d, const RD_STATE* s, int list, int mode) {
     } else if (s->fog == RD_FOG_TABLE2) {
         d->flags |= F_FOG_TABLE2;
     }
-    if (s->tex != NULL) {
+    if (tex != NULL) {
+        /* The shader's wrap mask assumes powers of two. The 96px filtered
+           tiles use normalized UVs within a single tile, so clamp both axes. */
+        unsigned uv = tex == s->tex ? s->uv_mode & 15 : 3;
         d->flags |= F_TEX | (s->bilinear ? F_BILINEAR : 0) | (s->tex_alpha ? F_TEX_ALPHA : 0) | (uint32_t)s->shading * F_SHADING |
-                    (uint32_t)(s->uv_mode & 15) * F_UV;
-        d->flags |= s->tex->format == RD_PAL4 || s->tex->format == RD_PAL8 ? F_PAL : 0;
-        d->width = s->tex->width, d->height = s->tex->height, d->levels = s->tex->levels;
+                    uv * F_UV;
+        d->flags |= tex->format == RD_PAL4 || tex->format == RD_PAL8 ? F_PAL : 0;
+        d->width = tex->width, d->height = tex->height, d->levels = tex->levels;
         d->palette = s->palette;
         d->mip_bias = bias[s->mip_d & 15];
     }
@@ -2257,7 +2263,7 @@ static void draw_batches(SDL_GPUCommandBuffer* cmd, SDL_GPURenderPass* rp, const
             bound = p;
         }
         bind_textures(rp, state_tex[b->state], keys);
-        draw_values(&d, s, list, mode);
+        draw_values(&d, s, sampled[b->state], list, mode);
         SDL_PushGPUFragmentUniformData(cmd, 0, &d, sizeof d);
         if (row >= 0) {
             SDL_DrawGPUPrimitivesIndirect(rp, args_buf, (Uint32)(row + i) * 16u, 1);
@@ -2574,8 +2580,9 @@ SDL_GPUTexture* rd_gpu_end_frame(SDL_GPUCommandBuffer* cmd) {
     fit_view();
     n = build(&zscale);
     for (i = 0; i < rd_frame->nstates; i++) {
-        const RD_TEXTURE* t = rd_frame->states[i].tex;
-        state_tex[i] = t == NULL ? NULL : i > 0 && rd_frame->states[i - 1].tex == t ? state_tex[i - 1] : texture(t);
+        /* Fit and clip at the original tile pitch. Only sampling sees the enlarged image. */
+        const RD_TEXTURE* t = sampled[i] = sprite_filter(&rd_frame->states[i], rd_palette, frame_no);
+        state_tex[i] = t == NULL ? NULL : i > 0 && sampled[i - 1] == t ? state_tex[i - 1] : texture(t);
     }
     copy = SDL_BeginGPUCopyPass(cmd);
     {

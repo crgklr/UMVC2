@@ -41,12 +41,18 @@ python3 -B ports/tests/scenarios/linux_colors_fighters.py "$GAME" "$DISC" --all 
    fighter, preview colors with Up and Down, then confirm to edit. Check the original
    and preview poses, swatches, RGB, copy, paste, undo, restore, compare and save.
 2. Check [the six color actions](../../COLOR_EDIT_AND_MODS.md#palette-actions).
-   With colors 05 and 06 locked, A1 and A2 select 03 and 04 in a match. Editing the
-   extra colors requires the actual purchase, even with Unlock All enabled.
+   With colors 05 and 06 locked, A1 and A2 select 03 and 04 in a match. Enable
+   Unlock All and verify that both extra colors can be edited and used without changing the VMU.
 3. Verify both players' mirror choices, changes of team order, tags, assists, rematches
    and the Training dummy. Check that the design follows its fighter and color.
 4. Relaunch after saving. Simulate a write failure using a disposable profile and confirm
    that retry keeps the pending edit and the last valid file.
+
+## Sprite filters
+
+Run `python3 -B ports/tests/scenarios/linux_sprite_filters.py "$GAME" "$DISC"` with
+`UMVC2_TEST_DATA` set and an offscreen GPU backend. It changes the filter through Video,
+checks that both detail controls persist, and compares fighter, stage and HUD pixels in a match.
 
 ## Online play and packaging
 

@@ -80,7 +80,7 @@ def exercise(folder, disc, renderer, row, unlocked):
     (folder / "umvc2.cfg").write_text(f"renderer = {renderer}\nvsync = off\n")
     paths = [folder / "savegame.bin", folder / "umvc2_colors.json"]
     before = [p.read_bytes() for p in paths]
-    log = play(folder, disc, ",".join(keys), t + 8, checks, MVC2_UNLOCK="1",
+    log = play(folder, disc, ",".join(keys), t + 8, checks, MVC2_UNLOCK="0",
                SDL_VIDEO_DRIVER="dummy" if renderer == "soft" else "offscreen")
     if renderer != "soft":
         assert f"renderer: {renderer} (" in log, log[:1200]

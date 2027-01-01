@@ -10,6 +10,7 @@
 
 #if defined(HOST_PORT) && defined(TARGET_DC)
 #include "fighter_mods.h"
+#include "color_display.h"
 #include "fighter_audio.h"
 #include "vega_def.h"
 #define FIGHTER_LAYERS( w ) do { if( ( w )->pl_type == PL_VEGA ) vega_frame( w ) ; } while( 0 )
@@ -386,6 +387,11 @@ void ef_color_set( PLAYER_WORK *pl_w, int no, Uint16 col, int cnt )
 		cw ++ ;
 		i ++ ;
 	}
+#if defined(HOST_PORT) && defined(TARGET_DC)
+	if( !no && cnt == 1 && ( pl_w->pl_type == PL_ICEMAN || pl_w->pl_type == PL_COLOSSUS ||
+	    pl_w->pl_type == PL_SILVER_SAMURAI ) )
+		host_color_shine( pl_w->work_no, col_work[pl_w->col_no].col ) ;
+#endif
 }
 
 /****************************************************************/

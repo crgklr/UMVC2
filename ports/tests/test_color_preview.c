@@ -301,6 +301,7 @@ static void test_disc(void) {
             paint(original);
             paint(edited);
             color_preview_draw(original, W, H, pose, NULL);
+            if (fighter == PL_CAPTAIN_AMERICA) memcpy(draft, base, 16 * sizeof *draft); /* Shield alone. */
             color_preview_draw(edited, W, H, pose, draft);
             CHECK(memcmp(original, edited, sizeof original) != 0);
             unsigned visible = 0;

@@ -420,8 +420,13 @@ The list shows which button picks each color **in a match**. Labels follow your 
 | 05 | Assist 1 | D | Y | RB or LB | R1 or L1 | R or L |
 | 06 | Assist 2 | C | H | RT or LT | R2 or L2 | ZR or ZL |
 
-Buy the fighter's extra colors in **Single Player → Secret Factor** to edit 05 and 06.
-Unlock All leaves that requirement in place.
+Turn on **Option Mode → Game Option → Unlock All** to edit and use colors 05 and 06 without
+spending points. Turning it off keeps your designs and restores the normal Secret Factor requirements.
+Arcade Original still uses your actual unlocks.
+
+Ice-Man and Colossus keep their edited colors through highlights. Thanos's victory companion
+follows his design. Captain America's shield follows the suit's blue and red shades. Choose
+**Shield 2 / 2** in the Bank row to customize the shield separately.
 
 1. Confirm a swatch to open RGB. Up and Down select Red, Green, Blue or All. Left and Right change
    the value. All lightens or darkens the shade. Confirm applies the change to your draft. Back cancels it.
@@ -622,6 +627,11 @@ audio_exclusive = on
 - **Every frame shown once.** Exclusive full screen with `vrr = on` on a G-Sync or FreeSync display shows each frame
   as it comes. A fixed 60 Hz display keeps the speed but shows a frame twice now and then (`vsync = off` tears
   instead).
+- **Fighter filters.** With the GPU renderer, open **Option Mode → Video → Sprite Filter**.
+  Choose Off (default), ScaleFX, xBR or OmniScale. These are local 3× adaptations for the game's
+  sprite tiles. ScaleFX keeps the original palette, xBR blends diagonals and OmniScale rounds corners.
+  **Smoothing** softens the edges and **Sharpen** increases color contrast. Both are optional.
+  Stage scenery and the HUD keep their own rendering settings.
 - **The board's pixels.** `sprites = texel` with `scale = integer` draws the characters' own pixels evenly. At
   `resolution = 4.2` the picture is 3587 by 2016 on a 4K display. At normal zoom, one source pixel covers
   7 by 9 screen pixels for the original roster, 9 by 9 for Maki, Vega and Yun, and 8.4 by 8.4 for Kyosuke.
