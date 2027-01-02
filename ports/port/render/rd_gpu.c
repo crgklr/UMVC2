@@ -1478,7 +1478,9 @@ static int compare(const TREC* a, const TREC* b) {
     if (b->qlo > a->qhi + tol) {
         return -1;
     }
-    if (a->block || b->block) {
+    /* the front's triangles are tested at the centers of the game's pixels, so two of them share a pixel only where
+       they overlap themselves, not where their margins do. One of the front and another aren't told apart */
+    if (a->block != b->block) {
         return 2;
     }
     n = overlap(a, b, x, y);
